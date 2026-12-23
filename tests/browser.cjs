@@ -132,7 +132,7 @@ const assert=require('node:assert/strict')
  const history=await card.evaluate(c=>c.lists.history[0])
  assert.equal(history.person,'Anna')
  assert.equal(history.values.strength,9)
- assert.ok(history.photo && history.volume<=315 && history.volume>250)
+ assert.ok(history.photo && history.volume<=350 && history.volume>315)
  await tab('cups')
  const cups=card.locator('.cups')
  await fits()
@@ -193,7 +193,31 @@ const assert=require('node:assert/strict')
  await choose('Espresso')
  assert.equal(await catalog.locator('.start').isDisabled(),true)
  await catalog.locator('.size-warning button').click()
- assert.equal(await card.evaluate(c=>c.values.water_ml),70)
+ assert.equal(await card.evaluate(c=>c.values.water_ml),80)
+ await card.evaluate(c=>{
+   c.profile.machines[0].products.find(p=>p.name==='cappuccino').params=[
+     {field:'water_ml',min:15,max:80,step:5,default:80},
+     {field:'milk_foam_s',min:0,max:45,step:1,default:3},
+     {field:'milk_s',min:0,max:45,step:1,default:6}]
+   c.lists={...c.lists,cups:[...c.lists.cups,{icon:'mug',name:'Kubek 300',ml:300}]}
+   c.capacity=0
+   c.requestUpdate()
+ })
+ await catalog.locator('.change-drink').click()
+ await catalog.locator('.drinks button').filter({hasText:'Cappuccino'}).click()
+ if(!await catalog.locator('.tile').first().isVisible()) await catalog.locator('.cups summary').click()
+ await choose('Kubek 300')
+ await card.locator('.brew-modal .dismiss').click()
+ await card.locator('.brew-modal').waitFor({state:'detached'})
+ assert.equal(await card.evaluate(c=>c.custom),false)
+ await catalog.locator('.recipe').click()
+ await catalog.locator('.glass .milk-fit').waitFor()
+ assert.match(await catalog.locator('.glass .milk-fit').innerText(),/296 ml/)
+ await list.evaluate(c=>c.hidden=true)
+ await page.screenshot({path:'screenshots/milk.png',fullPage:true})
+ await list.evaluate(c=>c.hidden=false)
+ await catalog.locator('.glass .milk-fit').click()
+ assert.deepEqual(await card.evaluate(c=>c.values),{water_ml:80,milk_foam_s:3,milk_s:32})
  await list.evaluate(async c=>{
    c.hass={...c.hass,callWS:async()=>{throw {code:'denied'}}}
    await c.sync()

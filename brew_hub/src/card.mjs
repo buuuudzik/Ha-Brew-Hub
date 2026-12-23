@@ -4,7 +4,7 @@ import {thumbnail} from './photo.mjs'
 import {extra} from './extra.mjs'
 import {cupIcon} from './shared/jura-cups.mjs'
 import {validCup,cupCatalog} from './cups.mjs'
-import {levels as steps,estimate,glass,glassStyles} from './shared/jura-glass.mjs'
+import {levels as steps,estimate,glass,glassStyles,limitText} from './shared/jura-glass.mjs'
 import {recipeParams,recipeData,controls,cup,recipeStyles} from './shared/jura-recipes.mjs'
 import {juraArt,machineStyles} from './shared/jura-art.mjs'
 import {LitElement, html, css} from 'lit'
@@ -217,8 +217,15 @@ export class JuraZ10 extends LitElement {
     const model=estimate(params,values,capacity,this.config)
     let action=sizeDecision(model,capacity,volume)
     if(action==='ask'){
-      const grow=await ask(this,t,{title:t('fillCup'),detail:model.total+' ml → ≈ '+model.fitted+' ml · '+t('glass')+' '+capacity+' ml',accept:t('fit'),decline:t('keepSize')})
-      action=grow?'fit':'keep'
+      const milk=model.milkFit
+      const amount=model.milkTotal ?? model.fitted
+      const extra=milk?limitText(model,t)+' · '+t('milk_s')+' '+model.fit.milk_s+' s → '+milk.milk_s+' s. ':''
+      const grow=await ask(this,t,{
+        title:t(milk?'extraMilk':'fillCup'),
+        detail:extra+model.total+' ml → ≈ '+amount+' ml · '+t('glass')+' '+capacity+' ml',
+        accept:t(milk?'extraMilk':'fit'),decline:t('keepSize')
+      })
+      action=grow?(milk?'milk':'fit'):'keep'
     }
     return {action,model}
   }
@@ -230,8 +237,8 @@ export class JuraZ10 extends LitElement {
     const values=this.custom?this.values:{}
     const {action,model}=await this.sizing(params,values,capacity,defaultVolume(this.profile,this.config,drink.product),t)
     if(this.selected!==drink.id || this.capacity!==capacity) return
-    if(action==='fit'){
-      this.values={...values,...model.fit}
+    if(action==='fit' || action==='milk'){
+      this.values={...values,...(action==='milk'?model.milkFit:model.fit)}
       this.custom=true
       this.notice='scaled'
     }else this.notice=action==='blocked'?'small':''
@@ -250,9 +257,10 @@ export class JuraZ10 extends LitElement {
     const previous=draft.ml?adjust(order,params,this.config,draft):null
     const base={...draft,ml:0,capacity:ml,cupKey}
     if(previous) base.values=previous.values
-    const {action}=await this.sizing(params,base.values || order.values,ml,order.volume,t)
+    const {action,model}=await this.sizing(params,base.values || order.values,ml,order.volume,t)
     if(revision!==this.revision){this.notice='conflict';return}
-    if(action!=='keep') base.ml=ml
+    if(action==='milk') base.values={...base.values,...model.milkFit}
+    else if(action!=='keep') base.ml=ml
     this.drafts={...this.drafts,[order.uid]:base}
   }
   orderEditor(order,list,params,ready,t){
@@ -260,6 +268,7 @@ export class JuraZ10 extends LitElement {
     const draft=this.drafts[uid] || {}
     const values=ready?.values ?? order.values
     const capacity=ready?.capacity ?? order.capacity
+    const model=estimate(params,values,capacity,this.config)
     const change=fields=>{
       this.drafts={...this.drafts,[uid]:{values:{...values,...fields},capacity}}
     }
@@ -273,7 +282,7 @@ export class JuraZ10 extends LitElement {
     return html`<div class="order-editor">
       <strong>${order.name} · ${t('custom')}</strong>
       ${controls({...order,params},values,t,this.hass,(field,value)=>change({[field]:value}),uid)}
-      ${glass(estimate(params,values,capacity,this.config),capacity,t,ml=>this.resizeOrder(order,params,ml,null,t),change)}
+      ${glass(model,capacity,t,ml=>this.resizeOrder(order,params,ml,null,t),change)}
       <div class="order-actions">
         <button class="mini" @click=${()=>{this.editingDrink=null;this.drafts={...this.drafts,[uid]:{}}}}>${t('cancel')}</button>
         ${list!=='history'?html`<button ?disabled=${!ready || !draft.values && !draft.ml && draft.strength==null} @click=${save}>${t('save')}</button>`:''}
@@ -529,6 +538,7 @@ list: favorites</pre>
     if(chosen) chosen.params=recipeParams(this.profile,this.config.entity,chosen.product)
     const model=this.custom && chosen ? estimate(chosen.params,this.values,this.capacity,this.config) : null
     const preview=chosen && !this.custom ? defaultVolume(this.profile,this.config,chosen.product) : null
+    const sizingModel=model || (chosen && this.capacity?estimate(chosen.params,{},this.capacity,this.config):null)
     const overflow=!!chosen && !!this.capacity && (model?.total ?? preview)>this.capacity
     const blockedSize=overflow && !estimate(chosen.params,this.custom?this.values:{},this.capacity,this.config)?.fit
     const single=blockedSize && choices.find(d=>d.product===singles.get(chosen.product))
@@ -671,6 +681,11 @@ list: favorites</pre>
 
         </details>
         ${glass(model,this.capacity,t,n=>this.selectCup(chosen,n || 0,null,t),fit=>{this.values={...this.values,...fit}})}
+        ${!model && sizingModel?.limit?html`<small class="dose-limit">${limitText(sizingModel,t)}</small>`:''}
+        ${!model && sizingModel?.milkFit?html`<button class="milk-fit" @click=${()=>{
+          this.custom=true
+          this.values={...sizingModel.milkFit}
+        }}>${t('extraMilk')} · ≈ ${sizingModel.milkTotal} ml</button>`:''}
         <label class="person-field">♙ ${t('person')} <input maxlength="80" list="people" .value=${this.person} @input=${e=>{this.person=e.target.value}}></label>
         <div class="row brew-actions"><span>${chosen?.name ?? t('drink')}
           ${chosen && !chosen.enabled ? ' · '+t('blocked') : ''}</span>
@@ -807,6 +822,8 @@ list: favorites</pre>
     .symbols input{width:90px}
     .picture{overflow-wrap:anywhere}
     .brew-actions span:empty{display:none}
+    .dose-limit{display:block;color:var(--coffee,#a4642a);font-weight:600;margin:10px 0}
+    .milk-fit{display:block;margin:12px 0;width:100%}
     .size-warning button{display:block;margin-top:12px}
     .chosen-drink{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
     .chosen-drink strong{flex:1;min-width:80px}

@@ -14,7 +14,7 @@ export function estimate(params,values,capacity,config={}) {
   if(!parts.length || parts.some(p=>p.value==null || !Number.isFinite(p.rate) || p.rate<=0)) return null
   const volume=recipe=>parts.reduce((sum,p)=>sum+(recipe[p.field] ?? p.value)*p.rate,0)
   const total=Math.ceil(volume({}))
-  const target=Math.floor(capacity*.9)
+  const target=Math.floor(capacity)
   const result={parts,total,target}
   if(!target || !total) return result
 
@@ -29,13 +29,36 @@ export function estimate(params,values,capacity,config={}) {
   let lo=Math.max(...active.map(p=>p.steps.find(n=>n>0)/p.value))
   let hi=Math.min(...active.map(p=>p.steps.at(-1)/p.value))
   if(lo>hi || volume(scale(lo))>target) return result
-  for(let i=0;i<32;i++){
-    const mid=(lo+hi)/2
-    if(volume(scale(mid))<=target) lo=mid
-    else hi=mid
+  const maximum=scale(hi)
+  const limited=volume(maximum)<target
+  const limit=limited?active.find(p=>p.steps.at(-1)/p.value===hi):null
+  if(!limited){
+    for(let i=0;i<32;i++){
+      const mid=(lo+hi)/2
+      if(volume(scale(mid))<=target) lo=mid
+      else hi=mid
+    }
   }
-  const fit=scale(lo)
-  return {...result,fit,fitted:Math.ceil(volume(fit))}
+  const fit=limited?maximum:scale(lo)
+  const fitted=Math.ceil(volume(fit))
+  const water=active.find(p=>p.field==='water_ml')
+  const milk=active.find(p=>p.field==='milk_s')
+  // Offer a separate, explicitly labelled alternative. Never change the
+  // proportional fit or introduce milk into a recipe that has none.
+  if(limited && milk && water && fit.water_ml===water.steps.at(-1)){
+    const seconds=milk.steps.findLast(n=>n>fit.milk_s && volume({...fit,milk_s:n})<=target)
+    if(seconds!=null){
+      result.milkFit={...fit,milk_s:seconds}
+      result.milkTotal=Math.ceil(volume(result.milkFit))
+    }
+  }
+  return {...result,fit,fitted,limit}
+}
+
+export function limitText(model,t){
+  const p=model?.limit
+  if(!p) return ''
+  return t('maxDose')+' · '+t(p.field)+' '+p.steps.at(-1)+(p.field.endsWith('_s')?' s':' ml')+' · ≈ '+model.fitted+' ml'
 }
 
 export function glass(model,capacity,t,resize,apply) {
@@ -46,7 +69,7 @@ export function glass(model,capacity,t,resize,apply) {
     <div class="measure" aria-live="polite">${t('volume')} <strong>≈ ${total} ml</strong></div>
     <div class="layers" aria-hidden="true">
       ${parts.map(p=>html`<span class=${p.field} style=${'width:'+100*p.value*p.rate/Math.max(1,total,capacity)+'%'}></span>`)}
-      ${capacity ? html`<i></i>`:''}
+
     </div>
     <small>${parts.map((p,i)=>html`${i?' · ':''}${t(p.field)} ${Math.round(p.value*p.rate)} ml`)}</small>
     <label class="measure">${t('glass')} <input type="number" inputmode="numeric" min="1" step="1"
@@ -55,8 +78,10 @@ export function glass(model,capacity,t,resize,apply) {
     ${capacity ? html`<div class=${total>target?'warn':''} role="status">
       ${remaining<0?t('overflow'):t('room')} ≈ ${Math.abs(remaining)} ml</div>
       <small>${t('target')} ${target} ml</small>
-      ${fit ? html`<button class="fit" type="button" @click=${()=>apply(fit)}>${t('fit')} · ≈ ${fitted} ml</button>` :
-        html`<div class="warn">${t('small')}</div>`}` : ''}
+      ${model.limit?html`<small class="dose-limit">${limitText(model,t)}</small>`:''}
+      ${model.milkFit?html`<button class="fit milk-fit" type="button" @click=${()=>apply(model.milkFit)}>${t('extraMilk')} · ≈ ${model.milkTotal} ml</button>`:''}
+      ${fit && fitted!==total ? html`<button class="fit" type="button" @click=${()=>apply(fit)}>${t('fit')} · ≈ ${fitted} ml</button>` :
+        !fit?html`<div class="warn">${t('small')}</div>`: ''}` : ''}
     ${parts.some(p=>p.field.endsWith('_s')) ? html`<small>${parts.filter(p=>p.field.endsWith('_s')).map(p=>html`${t(p.field)} ≈ ${p.rate} ml/s `)}</small>`:''}
   </div>`
 }
@@ -68,7 +93,6 @@ export const glassStyles=css`
   label.measure{margin:10px 0}
   .glass small{display:block;opacity:.85;margin-top:5px}
   .layers{height:12px;border-radius:8px;background:#8882;display:flex;overflow:hidden;position:relative;margin:7px 0}
-  .layers i{position:absolute;left:90%;height:100%;border-left:2px solid currentColor}
   .water_ml{background:#96532d}.milk_s{background:#dcad71}.milk_foam_s{background:#f5dfb9}.bypass_ml{background:#78abc8}
   .glass .fit{width:100%;margin-top:8px}
   .warn{color:var(--error-color,#b53526);font-weight:600}

@@ -54,6 +54,6 @@ The sidebar is for administrators. Lists, photos and cups are shared per machine
 ## Brewing
 
 - Machine presets use `button.press`. Quick changes require a compatible `jura/machines` profile and `jura.brew`. Profile defaults may differ from machine settings.
-- Scaling targets 90% of the cup using supported increments and limits. Milk and foam are estimates. Card options `milk_ml_per_s` and `foam_ml_per_s` default to 6 and 8.
+- Scaling targets the full cup capacity using supported increments and limits. At the water limit, choose **Top up with milk** to change the ratio in milk drinks. Milk and foam are estimates. Set a smaller capacity to leave space. Card options `milk_ml_per_s` and `foam_ml_per_s` default to 6 and 8.
 - History records commands accepted by HA. Queue removal happens on acceptance. Each list holds 100 entries. Clients check for changes every 3 seconds.
 - HA Core stores shared data. Private ManyWidgets entries are not automatically imported. Person labels are visible to users who can see that drink.

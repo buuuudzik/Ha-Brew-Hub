@@ -1,3 +1,8 @@
+## 0.1.4
+
+- Fit drinks to the full cup capacity with no reserved margin.
+- Display the limiting ingredient and offer a milk top-up when water is at its maximum and the recipe includes adjustable milk.
+
 ## 0.1.3
 
 - Automatic setup on the first administrator visit. Restart Home Assistant Core after updating, then open BrewHub.

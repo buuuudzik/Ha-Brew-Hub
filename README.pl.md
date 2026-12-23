@@ -54,6 +54,6 @@ Panel boczny jest dla administratorów. Listy, zdjęcia i kubki są wspólne dla
 ## Zasady parzenia
 
 - Przepis ekspresu korzysta z `button.press`. Zmiana mocy lub objętości wymaga profilu `jura/machines` oraz akcji `jura.brew`. Dla przepisów fabrycznych punktem wyjścia są wartości profilu, które mogą się różnić od ustawień zapisanych w ekspresie.
-- BrewHub skaluje składniki proporcjonalnie do 90% pojemności, uwzględniając kroki i limity ekspresu. Ilość mleka i pianki jest szacowana. Opcje karty `milk_ml_per_s` i `foam_ml_per_s` domyślnie wynoszą 6 i 8.
+- BrewHub skaluje składniki proporcjonalnie do pełnej pojemności, uwzględniając kroki i limity ekspresu. Gdy woda osiągnie maksimum, w napojach z mlekiem pojawi się opcja **Dopełnij mlekiem**. Zmienia ona proporcje po potwierdzeniu. Ilość mleka i pianki jest szacowana. Aby zostawić miejsce, wpisz mniejszą pojemność. Opcje karty `milk_ml_per_s` i `foam_ml_per_s` domyślnie wynoszą 6 i 8.
 - Historia potwierdza przyjęcie polecenia przez HA. Pozycja z kolejki znika po przyjęciu polecenia. Każda lista mieści 100 wpisów. Klienci sprawdzają zmiany co 3 sekundy.
 - Dane są zapisywane w pamięci HA Core. BrewHub nie importuje automatycznie prywatnych wpisów z ManyWidgets. Osoba to etykieta widoczna dla użytkowników danego napoju.

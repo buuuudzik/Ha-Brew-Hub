@@ -59,7 +59,7 @@ const labels = {
   jura_glass:["Glass capacity", "Pojemność szklanki", "Glasgröße", "Capacidad del vaso", "Capacité du verre", "Capacità del bicchiere", "Capacidade do copo"],
   jura_room:["Space left", "Pozostanie", "Frei", "Espacio libre", "Espace libre", "Spazio libero", "Espaço livre"],
   jura_overflow:["Over capacity by", "Przekroczenie o", "Zu viel", "Exceso", "Dépassement", "Eccesso", "Excesso"],
-  jura_target:["Limit with 10% headroom", "Limit z zapasem 10%", "Limit mit 10 % Reserve", "Límite con margen del 10 %", "Limite avec marge de 10 %", "Limite con margine del 10%", "Limite com margem de 10 %"],
+  jura_target:["Target", "Cel", "Ziel", "Objetivo", "Objectif", "Obiettivo", "Objetivo"],
   jura_fit:["Fit to glass", "Dopasuj do szklanki", "An Glas anpassen", "Ajustar al vaso", "Adapter au verre", "Adatta al bicchiere", "Ajustar ao copo"],
   jura_small:["Use a larger glass", "Wybierz większą szklankę", "Größeres Glas wählen", "Usa un vaso mayor", "Choisissez un verre plus grand", "Usa un bicchiere più grande", "Use um copo maior"],
   jura_custom:["Customize this drink", "Dostosuj ten napój", "Getränk anpassen", "Personalizar bebida", "Personnaliser la boisson", "Personalizza bevanda", "Personalizar bebida"],
