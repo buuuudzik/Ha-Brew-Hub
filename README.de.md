@@ -8,6 +8,8 @@ Gemeinsame Jura-Rezepte für Home Assistant
 
 BrewHub in HA installieren und starten. Home Assistant Core neu starten, BrewHub unter Einstellungen → Geräte & Dienste hinzufügen und den Browser neu laden. Jura muss Statussensor und Bezugstasten bereitstellen.
 
+![BrewHub](screenshots/panel.png)
+
 ## Demo
 
 Demo startet keinen Bezug. Vor dem Speichern einen Namen eingeben und danach in den Listen suchen. Das Kamerasymbol fügt ein Foto hinzu. Unter Meine Tassen Namen, ml und Foto speichern. Direkt am Eintrag Tasse oder ml und Stärke wählen. Der Favorit bleibt unverändert.

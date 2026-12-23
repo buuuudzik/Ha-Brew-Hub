@@ -8,6 +8,11 @@ import {juraArt,machineStyles} from './shared/jura-art.mjs'
 import {LitElement, html, css} from 'lit'
 import {languages,resolveLanguage, translate} from './locale.mjs'
 
+export function panelText(key,language){
+  const lang=resolveLanguage(language)
+  return extra(key,lang) ?? translate('jura_'+key,lang)
+}
+
 const levels = {filter_change:'filter', cleaning:'cleaning', descale:'descaling'}
 const service = {...levels, cappu_clean:'cappuccino_clean', cappu_rinse:'cappuccino_rinse', coffee_rinse:'coffee_rinse'}
 const valid = value => value != null && !['','unknown','unavailable'].includes(value)
@@ -103,7 +108,7 @@ export function defaultVolume(profile,config,product) {
 
 const emptyLists=()=>({cups:[],queue:[],history:[],favorites:[]})
 export class JuraZ10 extends LitElement {
-  static properties={busy:{state:true},readonly:{state:true},language:{state:true},query:{state:true},person:{state:true},drafts:{state:true},adminOnly:{state:true},capacity:{state:true},profile:{state:true},values:{state:true},custom:{state:true},hass:{attribute:false},config:{state:true},selected:{state:true},pending:{state:true},notice:{state:true},lists:{state:true},storageError:{state:true}}
+  static properties={profileName:{state:true},peopleSearch:{state:true},view:{state:true},busy:{state:true},readonly:{state:true},language:{state:true},query:{state:true},person:{state:true},drafts:{state:true},adminOnly:{state:true},capacity:{state:true},profile:{state:true},values:{state:true},custom:{state:true},hass:{attribute:false},config:{state:true},selected:{state:true},pending:{state:true},notice:{state:true},lists:{state:true},storageError:{state:true}}
   static getStubConfig(hass){
     return {entity:Object.keys(hass.states).find(id=>/^sensor\..+_status$/.test(id) &&
       (hass.entities?.[id]?.platform==='jura' || hass.states[id].attributes?.brew_ready!=null)) || 'sensor.jura_status'}
@@ -127,6 +132,8 @@ export class JuraZ10 extends LitElement {
     this.revision=undefined
     this.drafts={}
     this.query=''
+    this.peopleSearch=''
+    this.profileName=''
     this.person=''
     try{this.language=localStorage.getItem('brewhub.lang')}catch{}
     this.storageError=false
@@ -220,7 +227,7 @@ export class JuraZ10 extends LitElement {
     }catch{this.notice='failed'}
   }
   settings(t){
-    return html`<details><summary>⚙ ${t('settings')}</summary>
+    return html`<details .open=${!!this.view}><summary>⚙ ${t('settings')}</summary>
       <select aria-label="Language" @change=${e=>{this.language=e.target.value;localStorage.setItem('brewhub.lang',this.language)}}>
         <option value="">Home Assistant</option>
         ${Object.entries(languages).map(([code,name])=>html`<option value=${code} .selected=${this.language===code}>${name}</option>`)}
@@ -364,11 +371,33 @@ list: favorites</pre>
     const model=this.custom && chosen ? estimate(chosen.params,this.values,this.capacity,this.config) : null
     const preview=chosen && !this.custom ? defaultVolume(this.profile,this.config,chosen.product) : null
     const lists=this.lists ?? emptyLists(),next=lists.queue[0]
+    const peopleView=this.view==='people'
+    const personKey=name=>name?.trim().toLowerCase() || ''
+    const people=new Map()
+    if(peopleView){
+      for(const list of ['favorites','queue','history']){
+        for(const order of lists[list]){
+          const key=personKey(order.person)
+          if(!key || !key.includes(personKey(this.peopleSearch))) continue
+          if(!people.has(key)) people.set(key,{name:order.person.trim(),favorites:0})
+          if(list==='favorites') people.get(key).favorites++
+        }
+      }
+    }
+    const names=[...people.values()].sort((a,b)=>a.name.localeCompare(b.name,lang))
+    const active=people.get(personKey(this.profileName)) ?? names[0]
+    const include=order=>peopleView?personKey(order.person)===personKey(active?.name):matches(order,this.query)
+    const chooseFor=name=>{
+      if(!name?.trim() || name.trim().length>80) return
+      this.person=name.trim()
+      this.profileName=this.person
+      this.dispatchEvent(new CustomEvent('choose-drink'))
+    }
     const available=order=>choices.some(item=>item.product===order.product && item.enabled)
     const volume=order=>html`<span class="order-volume">${cup(order.product)}${order.volume==null?'—':`≈ ${order.volume} ml`}</span>`
     const add=(list,order)=>{try {return this.addOrder(list,order)} catch {this.notice='failed';return false}}
     const listRows=(list,items)=>items.length ? items.map((order,index)=>{
-      if(!matches(order,this.query)) return ''
+      if(!include(order)) return ''
       const params=recipeParams(this.profile,this.config.entity,order.product)
       let ready
       try{ready=adjust(order,params,this.config,this.drafts[order.uid])}catch{}
@@ -404,13 +433,17 @@ list: favorites</pre>
       </div></div>`
     }):html`<p class="empty-list">${t('emptyList')}</p>`
     const compact=this.localName==='brewhub-list'
-    const show=key=>!compact || !this.config.list || this.config.list===key
+    const panel=this.hasAttribute('panel')
+    const view=panel?this.view:null
+    const menu=!panel || view==='total'
+    const listView=['people','queue','favorites','history'].includes(view)
+    const show=key=>peopleView?!!active:panel?key===view:!compact || !this.config.list || this.config.list===key
     return html`<ha-card>
-      ${this.storageError?html`<p role="alert">${t(this.storageError)}</p>`:''}
+      ${this.storageError && !panel?html`<p role="alert">${t(this.storageError)}</p>`:''}
       ${this.readonly?html`<p role="alert">${t('denied')}</p>`:''}
       <div class="feedback" role="status">${this.notice?t(this.notice):''}</div>
-      <div ?inert=${!this.revision || this.pending || this.busy}>
-      <header>
+      <div class="workspace" ?inert=${!this.revision || this.pending || this.busy}>
+      <div class="machine-box" ?hidden=${!menu}><header>
         <div><strong>${this.config.title || 'Jura '+(data.model ?? 'Z10')}</strong>
           <div class=${data.mode} role="status">● ${t(data.mode)} ${data.progress}</div>
         </div>
@@ -419,6 +452,9 @@ list: favorites</pre>
       <div ?hidden=${compact}>${juraArt(data.mode,data.progress)}
       ${next && !this.readonly && !this.drafts[next.uid]?.ml && this.drafts[next.uid]?.strength==null ? html`<div class="next-order"><div><small>${t('nextDrink')}</small><strong>${next.name} ${next.person?'· '+next.person:''}</strong>${volume(next)}<small>${t(next.custom?'customRecipe':'savedRecipe')}</small></div>
         <button ?disabled=${!available(next) || this.pending || !this.hass?.callService} @click=${()=>this.brewOrder(next,t,true)}><ha-icon icon="mdi:coffee"></ha-icon>${t('brewNext')}</button></div>`:''}
+      </div></div>
+      <div class="catalog" data-view=${view || ''} ?hidden=${compact || (!menu && view!=='cups')}>
+      ${panel && menu?html`<h2>${t('drink')}</h2>`:''}
       ${choices.length && !this.readonly ? html`
         <div class="drinks" role="group" aria-label=${t('drink')}>
           ${choices.map(d=>html`<button aria-pressed=${String(d===chosen)} ?disabled=${this.pending}
@@ -444,7 +480,7 @@ list: favorites</pre>
           }) : ''}
 
         ` : ''}
-        <details class="cups" .open=${!!model}><summary>${t('cups')}${this.capacity?' · '+this.capacity+' ml':''}</summary>
+        <details class="cups" .open=${view==='cups' || !!model}><summary>${t('cups')}${this.capacity?' · '+this.capacity+' ml':''}</summary>
           <brewhub-jura-cups .saved=${lists.cups} .revision=${this.revision} .save=${(cups,revision)=>this.saveLists({...lists,cups},{},revision)} .presets=${this.config.cups ?? []}
             .capacity=${this.capacity} .t=${t} @resize-cup=${e=>{this.capacity=e.detail}}></brewhub-jura-cups>
           ${!model ? html`<small>${t('fitHint')}</small>`:''}
@@ -459,14 +495,26 @@ list: favorites</pre>
           <button ?disabled=${!chosen} @click=${()=>{try{add('favorites',this.snapshot(chosen))}catch{this.notice='failed'}}}>♡ ${t('addFavorite')}</button>
         </div>` : this.readonly?'':html`<small>${t('missing')}</small>`}
       </div>
-      <div class="order-lists">
+      <div class="order-lists" ?hidden=${panel && !listView}>
         <datalist id="people">${[...new Set([...lists.favorites,...lists.queue,...lists.history].map(o=>o.person).filter(Boolean))].map(name=>html`<option value=${name}></option>`)}</datalist>
-        <input type="search" list="people" placeholder=${t('search')} .value=${this.query} @input=${e=>{this.query=e.target.value}}>
-        ${['queue','favorites','history'].filter(show).map((key,i)=>html`
-          <details .open=${compact || !!this.query.trim()}><summary>${({queue:'☰',favorites:'♡',history:'↶'})[key]} ${t(key)} (${lists[key].filter(o=>matches(o,this.query)).length})</summary>
-          ${key==='history'?html`<small>${t('historyHint')}</small>`:''}${listRows(key,lists[key])}</details>`)}
+        ${peopleView?html`
+          <div class="people-tools">
+            <input type="search" placeholder=${t('search')} .value=${this.peopleSearch}
+              @input=${e=>{this.peopleSearch=e.target.value}}>
+            <button @click=${()=>chooseFor(prompt(t('newPerson'),this.peopleSearch))}>＋ ${t('newPerson')}</button>
+          </div>
+          <div class="profiles">${names.map(item=>html`
+            <button aria-pressed=${String(item===active)} @click=${()=>{this.profileName=item.name}}>
+              <span>${item.name[0].toUpperCase()}</span>${item.name} · ♡ ${item.favorites}
+            </button>`)}</div>
+          ${active?html`<div class="people-tools"><strong>${active.name}</strong>
+            <button @click=${()=>chooseFor(active.name)}>＋ ${t('drink')}</button></div>`:html`<p>${t('personHint')}</p>`}
+        `:html`<input type="search" list="people"  placeholder=${t('search')} .value=${this.query} @input=${e=>{this.query=e.target.value}}>`}
+        ${(peopleView?['favorites','queue','history']:['queue','favorites','history']).filter(show).map(key=>html`
+          <details .open=${panel || compact || !!this.query.trim()}><summary>${({queue:'☰',favorites:'♡',history:'↶'})[key]} ${t(key)} (${lists[key].filter(include).length})</summary>
+          ${key==='history'?html`<small>${t('historyHint')}</small>`:''}${lists[key].some(include)?listRows(key,lists[key]):html`<p>${t('emptyList')}</p>`}</details>`)}
       </div></div>
-      <div ?hidden=${compact}>
+      <div class="diagnostics" ?hidden=${compact || !menu}>
       ${choices.length && !choices.some(d=>/cold_?brew/.test(d.product)) ? html`
         <details><summary>❄ Cold Brew</summary><p>${t('coldHint')}</p></details>`:''}
 
@@ -488,7 +536,7 @@ list: favorites</pre>
         ${data.cycles.map(([key,n])=>html`<div class="row">${t(key)}<b>${n.toLocaleString(lang)}</b></div>`)}
       </details>` : ''}
     </div>
-    ${compact?'':this.settings(t)}
+    ${compact || (panel && view!=='settings')?'':this.settings(t)}
     </ha-card>`
   }
   static styles=[machineStyles,recipeStyles,glassStyles,css`
@@ -559,6 +607,55 @@ list: favorites</pre>
     .order-lists{margin-top:16px}
     input[type=search]{width:100%;padding:11px 14px}
     .feedback:not(:empty){position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card-background-color,#fff);z-index:5;box-shadow:0 4px 18px #0003;pointer-events:none}
+    :host([panel]) ha-card{
+      display:grid;grid-template-columns:minmax(275px,29%) minmax(0,1fr);
+      grid-template-rows:auto auto 1fr;gap:16px;align-items:start;background:none;padding:0;font:1rem/1.5 system-ui
+    }
+    :host([panel]) .workspace{display:contents}
+    :host([panel]) :is(.machine-box,.catalog,.diagnostics,.order-lists,ha-card>details){
+      background:var(--paper);border:1px solid var(--line);border-radius:14px;
+      padding:clamp(16px,1.7vw,24px);min-width:0;margin:0
+    }
+    :host([panel]) .machine-box{grid-column:1;grid-row:1}
+    :host([panel]) .diagnostics{grid-column:1;grid-row:2}
+    :host([panel]) .catalog{grid-column:2;grid-row:1/4}
+    :host([panel]) :is(.order-lists,ha-card>details,.catalog[data-view=cups],[role=alert]){grid-column:1/-1;grid-row:auto}
+    :host([panel]) .catalog[data-view=cups]>:not(.cups){display:none}
+    :host([panel]) .catalog[data-view=cups] .cups{margin:0;border:0;padding:0}
+    :host([panel]) h2,:host([panel]) ha-card>details>summary,:host([panel]) .order-lists summary,
+    :host([panel]) .catalog[data-view=cups] summary{font-size:1.16rem;font-weight:700;margin:0 0 14px}
+    :host([panel]) .drinks{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(min(108px,100%),1fr));gap:10px;grid-auto-rows:minmax(112px,auto)}
+    :host([panel]) .drinks button{font-size:.92rem;padding:10px 6px;background:var(--bg);border-color:var(--line);overflow:visible}
+    :host([panel]) .drinks button:is(:hover,[aria-pressed=true]){background:var(--active);border-color:var(--coffee);box-shadow:none}
+    :host([panel]) button:not(.mini):not(.drinks button):not(.profiles button):not(:disabled){background:var(--accent);color:light-dark(#fff,#321c0f)}
+    :host([panel]) .next-order small{color:var(--soft)}
+    :host([panel]) .next-order{flex-wrap:wrap;background:var(--active);border-color:var(--line);margin-bottom:0}
+    :host([panel]) .next-order button{width:100%}
+    :host([panel]) .brew-actions button:disabled{background:var(--active);color:var(--soft);opacity:1}
+    :host([panel]) .brew-actions{margin-top:18px;gap:10px}
+    :host([panel]) .diagnostics details:first-child{margin-top:0;border:0;padding:0}
+    :host([panel]) .order-lists input[type=search]{max-width:440px}
+    .people-tools,.profiles{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .people-tools{justify-content:space-between}
+    .profiles{margin:20px 0}
+    :host([panel]) .profiles button[aria-pressed]{display:flex;align-items:center;gap:10px;background:var(--bg);color:var(--ink);padding:10px 16px}
+    :host([panel]) .profiles button[aria-pressed=true]{background:var(--active);border-color:var(--coffee)}
+    .profiles span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--coffee);color:var(--paper)}
+    :host([panel]) :focus-visible{outline:2px solid var(--coffee);outline-offset:3px}
+    :host([panel]) .feedback:empty{display:none}
+    :host([panel]) .order-row{display:grid;grid-template-columns:minmax(220px,1fr) minmax(260px,1.4fr) auto;align-items:center;gap:18px}
+    :host([panel]) progress{accent-color:var(--coffee)}
+    @media(max-width:950px){
+      :host([panel]) .order-row{display:flex}
+      :host([panel]) .drinks{grid-template-columns:repeat(auto-fill,minmax(91px,1fr))}
+    }
+    @media(max-width:760px){
+      :host([panel]) ha-card{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+      :host([panel]) .machine{max-height:135px}
+      :host([panel]) .drinks{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;grid-auto-rows:minmax(95px,auto)}
+      :host([panel]) .drinks button{font-size:.84rem}
+      :host([panel]) .order-row{align-items:stretch}
+    }
     summary{cursor:pointer}
   `]
 }

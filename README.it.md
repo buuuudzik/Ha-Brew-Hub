@@ -8,6 +8,8 @@ Ricette Jura condivise in Home Assistant
 
 Installa e avvia BrewHub in HA. Riavvia Home Assistant Core, aggiungi BrewHub in Impostazioni → Dispositivi e servizi e ricarica la pagina. Jura deve fornire un sensore di stato e pulsanti di erogazione.
 
+![BrewHub](screenshots/panel.png)
+
 ## Demo
 
 La demo non eroga bevande. Inserisci il nome prima di salvare un preferito e cercalo negli elenchi. Tocca la fotocamera per aggiungere una foto. Salva tazze con nome, ml e foto. Scegli tazza o ml e intensità sulla riga senza modificare il preferito.

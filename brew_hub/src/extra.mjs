@@ -1,4 +1,7 @@
 const labels={
+ people:'People|Osoby|Personen|Personas|Personnes|Persone|Pessoas',
+ newPerson:'New person|Nowa osoba|Neue Person|Nueva persona|Nouvelle personne|Nuova persona|Nova pessoa',
+ personHint:'Save a drink with a name to show it here.|Zapisz napój z imieniem, aby osoba pojawiła się tutaj.|Ein Getränk mit Namen speichern, um die Person hier zu sehen.|Guarda una bebida con nombre para ver la persona aquí.|Enregistrez une boisson avec un prénom pour voir la personne ici.|Salva una bevanda con un nome per vedere la persona qui.|Guarde uma bebida com nome para ver a pessoa aqui.',
  person:'Person|Osoba|Person|Persona|Personne|Persona|Pessoa',
  search:'Find by person|Szukaj po osobie|Nach Person suchen|Buscar por persona|Rechercher par personne|Cerca per persona|Pesquisar por pessoa',
  photo:'Photo|Zdjęcie|Foto|Foto|Photo|Foto|Foto',

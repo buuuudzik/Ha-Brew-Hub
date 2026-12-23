@@ -2,21 +2,126 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrewHub</title>
 <style>
-:root{color-scheme:light dark;--card-background-color:#fff;--primary-text-color:#39281f}
-body{max-width:760px;margin:auto;padding:16px;background:#f4efe8;color:var(--primary-text-color);font:15px system-ui}
-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 18px}
-strong{font-size:23px;margin-right:auto}
-select,button,a{color:inherit;background:var(--card-background-color);border:1px solid #97714c55;border-radius:12px;padding:10px;max-width:100%;text-decoration:none}
-button{cursor:pointer}
-#setup{line-height:2.6;padding:10px 0}
-footer{padding:18px 0;opacity:.75;font-size:12px}
-@media(prefers-color-scheme:dark){:root{--card-background-color:#292421;--primary-text-color:#f6eee6}body{background:#191615}}
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f2ed,#191513);
+  --paper: light-dark(#fff,#292421);
+  --ink: light-dark(#38271e,#f8efe5);
+  --soft: light-dark(#735c4d,#d7c0af);
+  --line: light-dark(#e7dbce,#4b3b32);
+  --coffee: light-dark(#804721,#f2bc88);
+  --accent: light-dark(#804721,#f2bc88);
+  --active: light-dark(#f4e6d7,#483223);
+  --warm: light-dark(#8a5412,#f4c888);
+  --danger: light-dark(#a72734,#ff9ea9);
+  font: 15px/1.5 system-ui,sans-serif;
+  color: var(--ink); background: var(--bg);
+}
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; }
+button,input,select,textarea { font:inherit; }
+button,.button {
+  background:var(--paper); color:var(--ink); border:1px solid var(--line); cursor:pointer;
+  border-radius:9px; padding:.48rem .75rem; text-decoration:none; font-weight:550;
+}
+button:hover,.button:hover { border-color:var(--coffee); }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible {
+  outline:2px solid var(--coffee); outline-offset:3px;
+}
+button.primary { background:var(--accent); color:light-dark(#fff,#321c0f); border-color:var(--accent); }
+button:disabled { opacity:.55; cursor:default; }
+.top { background:var(--paper); border-bottom:1px solid var(--line); }
+.top-inner, main { width:min(1220px,100%); margin:auto; padding-inline:clamp(.85rem,3vw,2.4rem); }
+.top-inner { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); align-items:start; gap:.45rem 1rem; padding-block:.65rem; }
+.brand { min-width:0; justify-self:start; color:var(--ink); text-decoration:none; font-size:1.14rem; font-weight:760; }
+.brand span { color:var(--coffee); margin-right:.25rem; }
+nav { grid-column:1 / -1; display:flex; gap:.3rem; flex-wrap:wrap; }
+nav .nav-end { display:flex; gap:.3rem; margin-inline-start:auto; }
+nav [data-view="guide"] { min-inline-size:2.5rem; }
+nav [data-view="guide"] .nav-icon { margin:0; font-weight:750; }
+nav button { border-color:transparent; color:var(--soft); font-size:.9rem; }
+nav button[aria-current="page"] { color:var(--coffee); background:var(--active); }
+.connection-status { justify-self:end; display:flex; align-items:center; gap:.4rem; min-width:0; max-width:min(42vw,24rem); color:var(--warm); font-size:.8rem; }
+.connection-icon { display:grid; place-items:center; flex:0 0 2rem; height:2rem;
+  border:1px solid var(--line); border-radius:.6rem; background:var(--bg); font-size:.95rem; font-weight:750; }
+.connection-icon::before { content:"!"; }
+.connection-status[data-state="loading"] .connection-icon::before { content:"…"; }
+.connection-status[data-state="connected"] { color:var(--coffee); }
+.connection-status[data-state="connected"] .connection-icon { background:var(--active); }
+.connection-status[data-state="connected"] .connection-icon::before { content:"✓"; }
+.brand { display:inline-flex; align-items:center; gap:.55rem; }
+.brand span { display:grid; place-items:center; flex:0 0 2rem; height:2rem; border-radius:.6rem; background:var(--active); }
+.nav-icon { display:inline-block; margin-inline-end:.42rem; color:var(--coffee); font-size:.95em; line-height:1; }
+:root{--secondary-text-color:var(--soft);--success-color:light-dark(#087951,#78d6a8);--card-background-color:var(--paper);--primary-text-color:var(--ink);--divider-color:var(--line)}
+.top{position:sticky;top:0;z-index:3}
+.top-inner{align-items:center}
+.tools{display:flex;align-items:center;gap:.55rem;min-width:0}
+.tools select,.tools button{padding:.32rem .6rem;border:1px solid var(--line);border-radius:.6rem;font-size:.84rem;background:var(--paper);color:var(--soft);min-width:0;max-width:28vw}
+.tools button{white-space:nowrap}
+main,footer,#setup{width:min(1220px,100%);margin:auto;padding:1rem clamp(.85rem,3vw,2.4rem)}
+#setup>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:.7rem 1rem;border-radius:12px;background:var(--paper);border:1px solid var(--line)}
+#setup{padding-bottom:0}
+footer{opacity:.7;font-size:12px}
+@media(max-width:700px){
+ .top-inner{gap:.4rem}
+ .tools{justify-content:end}
+ .tools select{max-width:24vw}
+ nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+ nav .nav-end{margin:0}
+ nav button,nav .nav-end button{font-size:.77rem;width:100%;padding:.4rem 0}
+ nav .nav-icon{display:none}
+ nav button{line-height:1.2;overflow-wrap:anywhere;white-space:normal}
+}
 </style>
-<nav><strong>☕ BrewHub</strong><select id="machine" aria-label="Jura"></select><button id="demo">Demo</button></nav>
-<div id="setup" hidden><span></span> <a target="_top" href="/config/integrations/dashboard/add?domain=brewhub">＋ BrewHub</a></div>
+<header class="top">
+ <div class="top-inner">
+  <a class="brand" href="./"><span aria-hidden="true">☕</span>BrewHub</a>
+  <div class="tools">
+   <select id="machine" aria-label="Jura"></select><button id="demo">Demo</button>
+   <div id="connection" class="connection-status" data-state="loading" role="status"><span class="connection-icon"></span></div>
+  </div>
+  <nav></nav>
+ </div>
+</header>
+<div id="setup" hidden><div><span></span> <a class="button" target="_top" href="/config/integrations/dashboard/add?domain=brewhub">＋ BrewHub</a></div></div>
 <main></main><footer></footer>
 <script type="module">
-import './card.js'
+import {panelText} from './card.js'
+const nav=document.querySelector('nav'),connection=document.querySelector('#connection')
+const views={total:'☕',queue:'☰',favorites:'♡',people:'♙',history:'↶',cups:'◫',settings:'⚙'}
+let view='total',locale
+function navigation(lang){
+  if(lang!==locale){
+    locale=lang
+    document.documentElement.lang=lang
+    nav.replaceChildren()
+    for(const [key,icon] of Object.entries(views)){
+      const button=document.createElement('button')
+      button.dataset.view=key
+      const symbol=document.createElement('span')
+      symbol.className='nav-icon'
+      symbol.textContent=icon
+      button.append(symbol,panelText(key,lang))
+      button.onclick=()=>{
+        view=key
+        if(card) card.view=view
+        navigation(lang)
+        window.scrollTo(0,0)
+      }
+      if(key==='settings'){
+        const end=document.createElement('div')
+        end.className='nav-end'
+        end.append(button)
+        nav.append(end)
+      }else nav.append(button)
+    }
+  }
+  for(const button of nav.querySelectorAll('button')){
+    if(button.dataset.view===view) button.setAttribute('aria-current','page')
+    else button.removeAttribute('aria-current')
+  }
+}
 const machine=document.querySelector('#machine'),setup=document.querySelector('#setup'),main=document.querySelector('main')
 const demo=document.querySelector('#demo')
 const status='sensor.demo_jura_status'
@@ -58,6 +163,7 @@ function refresh(){
     if(ids.includes(saved)) machine.value=saved
   }
   const entity=machine.value
+  machine.title=entity
   if(last!==entity || card?.preview!==preview){
     last=entity
     main.replaceChildren()
@@ -65,17 +171,25 @@ function refresh(){
     if(entity){
       card=document.createElement('brewhub-card')
       card.preview=preview
+      card.setAttribute('panel','')
+      card.addEventListener('choose-drink',()=>nav.querySelector('[data-view=total]').click())
+      card.view=view
       card.setConfig({entity})
       main.append(card)
     }else main.textContent='Jura · sensor.*_status ?'
   }
   if(card) card.hass=hass
+  const lang=card?.language || hass?.locale?.language || hass?.language || 'en'
+  navigation(lang)
+  connection.dataset.state=card?.storageError?'error':card?.revision?'connected':'loading'
+  connection.title=card?.storageError?panelText(card.storageError,lang):card?.revision?'BrewHub ✓':'…'
+  connection.setAttribute('aria-label',connection.title)
   setup.hidden=preview || !['setup','offlineSync'].includes(card?.storageError)
-  setup.querySelector('span').textContent=card?.shadowRoot?.querySelector('[role=alert]')?.textContent || ''
+  setup.querySelector('span').textContent=card?.storageError?panelText(card.storageError,lang):''
 }
 refresh()
 setInterval(refresh,600)
 if(location.protocol!=='file:') fetch('./status').then(r=>r.json()).then(s=>{
- document.querySelector('footer').textContent='BrewHub 0.1.0 · HA '+(s.integration?'✓':'×')+' · JS '+(s.card?'✓':'×')
+ document.querySelector('footer').textContent='BrewHub 0.1.1 · HA '+(s.integration?'✓':'×')+' · JS '+(s.card?'✓':'×')
 }).catch(()=>{})
 </script></html>

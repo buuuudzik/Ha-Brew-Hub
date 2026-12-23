@@ -8,6 +8,8 @@ Receitas Jura partilhadas no Home Assistant
 
 Instale e inicie o BrewHub no HA. Reinicie o Home Assistant Core, adicione o BrewHub em Definições → Dispositivos e serviços e recarregue a página. A Jura deve disponibilizar um sensor de estado e botões de preparação.
 
+![BrewHub](screenshots/panel.png)
+
 ## Demo
 
 A demonstração não prepara bebidas. Introduza o nome antes de guardar um favorito e procure-o nas listas. Toque na câmara para adicionar uma foto. Guarde chávenas com nome, ml e foto. Escolha chávena ou ml e intensidade na linha sem alterar o favorito.

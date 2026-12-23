@@ -8,11 +8,19 @@ Wspólne przepisy na kawę z ekspresu Jura w Home Assistant
 
 Zainstaluj i uruchom BrewHub w aplikacjach HA. Uruchom ponownie Home Assistant Core. W Ustawienia → Urządzenia i usługi dodaj integrację BrewHub, a potem odśwież przeglądarkę. Integracja Jura musi już udostępniać czujnik statusu i przyciski parzenia.
 
+![BrewHub](screenshots/panel.png)
+
 ## Demo
 
 Wybierz Demo, aby wypróbować panel bez parzenia. Wpisz imię przed dodaniem napoju do ulubionych. Wyszukiwarka filtruje listy po imieniu. Dotknij aparatu, aby dodać zdjęcie. W sekcji Moje szklanki zapisz kubek z nazwą, pojemnością w ml i zdjęciem. Przy napoju wybierz kubek lub wpisz ml i ustaw moc. Oryginał w ulubionych pozostanie bez zmian.
 
 <img src="screenshots/demo.png" width="300" alt="Jura"> <img src="screenshots/quick.png" width="300" alt="Cappuccino">
+
+## Osoby
+
+Wybierz osobę, aby zobaczyć jej ulubione, kolejkę i historię. Przycisk **Wybierz napój** przenosi imię do formularza. Aby dodać osobę, wybierz **Nowa osoba**, wpisz imię i zapisz pierwszy napój. Lista powstaje z imion przy napojach. Po usunięciu ostatniego wpisu z danym imieniem osoba znika z listy.
+
+![Osoby](screenshots/people.png)
 
 ## Karty dashboardu
 

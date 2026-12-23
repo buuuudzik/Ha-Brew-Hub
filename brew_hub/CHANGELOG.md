@@ -1,3 +1,9 @@
+## 0.1.1
+
+- Wider sidebar app with a sticky header, coffee colors and responsive layout.
+- People tab with name search, personal favorites, queue and history.
+- No changes to the HA integration or the shared data format.
+
 ## 0.1.0
 
 - Jura sidebar app with shared queue, favorites, history and cups.

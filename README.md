@@ -8,11 +8,19 @@ Shared Jura coffee recipes for Home Assistant
 
 Start BrewHub in Home Assistant Apps. Restart Home Assistant Core, add BrewHub under Settings → Devices & services, then reload the browser. The Jura integration must already expose a status sensor and brew buttons.
 
+![BrewHub](screenshots/panel.png)
+
 ## Demo
 
 Choose Demo to try the controls without brewing. Enter a person’s name before saving a favorite. Search any list by name. Tap the camera to add a photo. Under My cups, save a name, ml and photo. Choose a cup or type ml and select strength right on a list row. The original favorite stays unchanged.
 
 <img src="screenshots/demo.png" width="300" alt="Jura"> <img src="screenshots/quick.png" width="300" alt="Cappuccino">
+
+## People
+
+Select a person to see their favorites, queue and history. **Choose a drink** fills in the name. Use **New person** and save a first drink to add someone. People are derived from names entered in the Person field and disappear when their last entry is removed.
+
+![People](screenshots/people.png)
 
 ## Dashboard cards
 
