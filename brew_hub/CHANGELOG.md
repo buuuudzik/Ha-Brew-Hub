@@ -1,3 +1,9 @@
+## 0.1.8
+
+- Optional queue confirmation shows a large photo or icon of the selected cup before brewing.
+- The setting is shared per machine across the panel and Home Assistant cards and defaults to off.
+- Restart HA Core and refresh the browser after updating.
+
 ## 0.1.7
 
 - Add an adjusted copy to the queue from any drink list, including the queue itself.

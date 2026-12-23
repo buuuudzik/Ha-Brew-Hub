@@ -169,7 +169,7 @@ export class JuraZ10 extends LitElement {
     try{
       const response=await this.rpc({})
       if(generation!==this.generation || this.pending || revision!==this.revision) return
-      if(response.version!=='0.1.7') throw {code:'restart'}
+      if(response.version!=='0.1.8') throw {code:'restart'}
       if(response.data) this.lists=response.data
       this.revision=response.revision
       this.adminOnly=response.admin
@@ -344,6 +344,16 @@ export class JuraZ10 extends LitElement {
         <option value="">Home Assistant</option>
         ${Object.entries(languages).map(([code,name])=>html`<option value=${code} .selected=${this.language===code}>${name}</option>`)}
       </select>
+      <label class="queue-check">
+        <input type="checkbox" role="switch" .checked=${!!this.lists?.confirmQueueCup}
+          ?disabled=${!this.revision || this.pending || this.readonly || this.busy}
+          @change=${e=>{
+            const confirmQueueCup=e.target.checked
+            e.target.checked=!confirmQueueCup
+            this.saveLists({...this.lists,confirmQueueCup})
+          }}>
+        <span>${t('confirmQueueCup')}<small>${t('sharedMachine')}</small></span>
+      </label>
       ${this.hass?.user?.is_admin && this.revision?html`
         <p><label><input type="checkbox" .checked=${!!this.adminOnly} @change=${e=>{
           const admin=e.target.checked;e.target.checked=!admin;this.saveLists(this.lists,{admin})
@@ -562,7 +572,18 @@ list: favorites</pre>
     const revision=this.revision
     const description=[prepared.name===drink.name?'':drink.name,prepared.person,
       total?'≈ '+total+' ml':''].filter(Boolean).join(' · ')
-    if(!await ask(this,t,{title:t('confirm')+' '+prepared.name+'?',detail:html`${description}${values.strength!=null?strengthSummary(values.strength,t):''}`,accept:t('brew')}) || !current()) return
+    const checkCup=queued && this.lists.confirmQueueCup
+    const vessel=prepared.cup
+    const detail=html`
+      ${checkCup?html`<span class="cup-preview">
+        ${vessel?.photo?html`<img src=${vessel.photo} alt="">`:cupIcon(vessel?.icon || 'mug')}
+        <strong>${vessel?vessel.name+' · '+vessel.ml+' ml':t('suitableCup')}</strong>
+      </span><strong style="display:block">${prepared.name}</strong>`:''}
+      ${description}${values.strength!=null?strengthSummary(values.strength,t):''}`
+    if(!await ask(this,t,{
+      title:checkCup?t('cupReady'):t('confirm')+' '+prepared.name+'?',
+      detail,accept:t(checkCup?'cupYes':'brew')
+    }) || !current()) return
     if(revision!==this.revision){this.notice='conflict';return}
     clearTimeout(this.noticeTimer)
     this.pending=true
@@ -1006,6 +1027,12 @@ list: favorites</pre>
     .line{gap:12px}
     .order-person{font-size:13px;font-weight:600;background:var(--active,#b67d4520);color:var(--coffee,inherit);padding:7px 11px}
     .quick{gap:10px 14px;min-width:0}
+    .queue-check{display:flex;align-items:center;gap:12px;margin:18px 0;padding:14px;border:1px solid var(--divider-color,#9995);border-radius:12px;cursor:pointer}
+    .queue-check input{width:20px;height:20px;flex:none;accent-color:var(--coffee,#804721)}
+    .queue-check small{display:block;margin-top:4px;color:var(--secondary-text-color,#777)}
+    .cup-preview{display:grid;justify-items:center;gap:10px;text-align:center;background:var(--active,#b67d4515);border-radius:14px;margin-bottom:16px;padding:14px}
+    .cup-preview img,.cup-preview svg{width:min(164px,45vw,26vh);height:min(164px,45vw,26vh);object-fit:contain;border-radius:12px}
+    .cup-preview strong{font-size:17px}
     .next-brew{font-size:13px;font-weight:600;color:var(--secondary-text-color,#777)}
     .quick:empty{display:none}
     .cup-options label{display:flex;align-items:center;gap:8px;font-size:14px}

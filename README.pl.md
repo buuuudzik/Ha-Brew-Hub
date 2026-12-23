@@ -10,7 +10,7 @@ Zainstaluj i uruchom BrewHub. Uruchom ponownie Home Assistant Core, a potem otw�
 
 ![BrewHub](screenshots/panel.png)
 
-W zakładce **Moje szklanki** włącz **Ukryj**, aby wyłączyć podpowiadanie naczynia na wszystkich urządzeniach. Wyłącz przełącznik, aby je przywrócić. Własne kubki, zdjęcia i przepisy pozostają zapisane. Po aktualizacji do 0.1.7 uruchom ponownie HA Core i odśwież przeglądarkę.
+W zakładce **Moje szklanki** włącz **Ukryj**, aby wyłączyć podpowiadanie naczynia na wszystkich urządzeniach. Wyłącz przełącznik, aby je przywrócić. Własne kubki, zdjęcia i przepisy pozostają zapisane. Po aktualizacji do 0.1.8 uruchom ponownie HA Core i odśwież przeglądarkę.
 
 ![80–400 ml](screenshots/cups.png)
 
@@ -29,6 +29,10 @@ Wybierz **Nowa osoba**, wpisz imię i kliknij **Zapisz**. Profil może pozostać
 W edytorze napoju wybierz osobę z listy lub dodaj nową. W historii zobaczysz zdjęcie gotowego napoju. Jeśli go nie dodasz, zobaczysz kubek wybrany podczas parzenia.
 
 ![BrewHub](screenshots/history.png)
+
+W **Ustawieniach** włącz **Pytaj o podstawienie kubka przed parzeniem z kolejki**. Opcja jest domyślnie wyłączona i działa na wszystkich urządzeniach dla danego ekspresu. Po wybraniu „Przygotuj” sprawdź kubek na zdjęciu lub ikonie i potwierdź przyciskiem „Tak, przygotuj”. Anulowanie pozostawia napój w kolejce.
+
+![Potwierdzenie kubka](screenshots/queue-cup.png)
 
 ## Demo
 

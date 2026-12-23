@@ -49,7 +49,9 @@ def validate_cup(cup):
 def validate(data):
     if isinstance(data, dict) and "recipes" not in data:
         data = {**data, "recipes": []}
-    if not isinstance(data, dict) or (set(data) - {"hiddenPresets", "people"}) != set(LISTS):
+    if not isinstance(data, dict) or (set(data) - {"hiddenPresets", "people", "confirmQueueCup"}) != set(LISTS):
+        raise ValueError
+    if not isinstance(data.get("confirmQueueCup", False), bool):
         raise ValueError
     people = data.get("people", [])
     if not isinstance(people, list) or len(people) > 500 or any(

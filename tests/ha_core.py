@@ -71,6 +71,7 @@ async def run(path):
     cups["history"] = [dict(rows["queue"][0],capacity=275,cup=dict(
         name="Poranna",ml=275,icon="glass",photo="data:image/jpeg;base64,/9j/AA=="))]
     cups["people"] = ["Anna","Sławek"]
+    cups["confirmQueueCup"] = True
     cups["recipes"] = [dict(rows["queue"][0], name="Cappuccino", symbol="☕", uid="bb")]
     await call(normal, revision=saved["revision"], data=cups)
     assert (await call(viewer))["data"] == cups

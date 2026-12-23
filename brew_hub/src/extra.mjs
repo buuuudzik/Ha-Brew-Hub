@@ -1,4 +1,9 @@
 const labels={
+ confirmQueueCup:'Check cup placement before brewing from the queue|Pytaj o podstawienie kubka przed parzeniem z kolejki|Vor Bezug aus der Warteschlange nach der Tasse fragen|Confirmar la taza antes de preparar desde la cola|Vérifier la tasse avant de préparer depuis la file|Verifica la tazza prima di preparare dalla coda|Confirmar a chávena antes de preparar a partir da fila',
+ sharedMachine:'All devices using this machine|Na wszystkich urządzeniach korzystających z tego ekspresu|Alle Geräte für diese Maschine|Todos los dispositivos de esta cafetera|Tous les appareils utilisant cette machine|Tutti i dispositivi che usano questa macchina|Todos os dispositivos que usam esta máquina',
+ cupReady:'Is the cup under the spout and ready?|Czy kubek jest pod wylewką i gotowy na napój?|Steht die Tasse bereit unter dem Auslauf?|¿Está la taza lista bajo la salida?|La tasse est-elle prête sous le bec verseur ?|La tazza è pronta sotto l’erogatore?|A chávena está pronta sob o bico?',
+ suitableCup:'Use a large enough cup|Podstaw odpowiednio duży kubek|Eine ausreichend große Tasse verwenden|Usa una taza suficientemente grande|Utilisez une tasse assez grande|Usa una tazza abbastanza grande|Use uma chávena suficientemente grande',
+ cupYes:'Yes, brew|Tak, przygotuj|Ja, zubereiten|Sí, preparar|Oui, préparer|Sì, prepara|Sim, preparar',
  nextBrew:'Next brew|Następne parzenie|Nächster Bezug|Próxima preparación|Prochaine préparation|Prossima erogazione|Próxima preparação',
  noPerson:'No person selected|Bez przypisania|Keine Zuordnung|Sin asignar|Sans attribution|Nessuna persona|Sem atribuição',
  chooseCup:'Choose cup|Wybierz szklankę|Tasse wählen|Elegir taza|Choisir une tasse|Scegli la tazza|Escolher chávena',

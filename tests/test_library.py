@@ -9,6 +9,12 @@ spec.loader.exec_module(lib)
 
 
 class Library(unittest.TestCase):
+    def test_cup_confirmation(self):
+        data = dict(lib.empty(), confirmQueueCup=True)
+        self.assertTrue(lib.visible(lib.validate(data), lambda _: True)["confirmQueueCup"])
+        with self.assertRaises(ValueError):
+            lib.validate(dict(data, confirmQueueCup="false"))
+
     def test_people(self):
         data = lib.empty()
         data.pop("people")

@@ -10,7 +10,7 @@ Installa e avvia BrewHub. Riavvia Home Assistant Core, apri BrewHub come amminis
 
 ![BrewHub](screenshots/panel.png)
 
-In **Le mie tazze**, attiva **Nascondi** per escludere una tazza dai suggerimenti su tutti i dispositivi. Disattivalo per ripristinarla. Riavvia HA Core dopo l’aggiornamento alla versione 0.1.7.
+In **Le mie tazze**, attiva **Nascondi** per escludere una tazza dai suggerimenti su tutti i dispositivi. Disattivalo per ripristinarla. Riavvia HA Core dopo l’aggiornamento alla versione 0.1.8.
 
 ![80–400 ml](screenshots/cups.png)
 

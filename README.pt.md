@@ -10,7 +10,7 @@ Instale e inicie o BrewHub. Reinicie o Home Assistant Core, abra o BrewHub como 
 
 ![BrewHub](screenshots/panel.png)
 
-Em **As minhas chávenas**, ative **Ocultar** para excluir uma chávena das sugestões em todos os dispositivos. Desative para a recuperar. Reinicie o HA Core após atualizar para 0.1.7.
+Em **As minhas chávenas**, ative **Ocultar** para excluir uma chávena das sugestões em todos os dispositivos. Desative para a recuperar. Reinicie o HA Core após atualizar para 0.1.8.
 
 ![80–400 ml](screenshots/cups.png)
 
