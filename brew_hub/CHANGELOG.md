@@ -1,3 +1,9 @@
+## 0.1.2
+
+- Five default cups with icons and shared visibility switches for all cups.
+- Existing custom cups and old backups remain supported.
+- Restart Home Assistant Core after updating the app and refresh the browser.
+
 ## 0.1.1
 
 - Wider sidebar app with a sticky header, coffee colors and responsive layout.

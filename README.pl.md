@@ -10,6 +10,10 @@ Zainstaluj i uruchom BrewHub w aplikacjach HA. Uruchom ponownie Home Assistant C
 
 ![BrewHub](screenshots/panel.png)
 
+W zakładce **Moje szklanki** włącz **Ukryj**, aby wyłączyć podpowiadanie naczynia na wszystkich urządzeniach. Wyłącz przełącznik, aby je przywrócić. Własne kubki, zdjęcia i przepisy pozostają zapisane. Po aktualizacji do 0.1.2 uruchom ponownie HA Core i odśwież przeglądarkę.
+
+![80–400 ml](screenshots/cups.png)
+
 ## Demo
 
 Wybierz Demo, aby wypróbować panel bez parzenia. Wpisz imię przed dodaniem napoju do ulubionych. Wyszukiwarka filtruje listy po imieniu. Dotknij aparatu, aby dodać zdjęcie. W sekcji Moje szklanki zapisz kubek z nazwą, pojemnością w ml i zdjęciem. Przy napoju wybierz kubek lub wpisz ml i ustaw moc. Oryginał w ulubionych pozostanie bez zmian.

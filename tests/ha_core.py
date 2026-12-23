@@ -54,7 +54,13 @@ async def run(path):
     saved = await call(normal, revision=rev, release=lease["lease"], data=empty())
     assert saved["data"] == empty()
     assert (await call(admin))["data"] == empty()
+    cups = dict(empty(), hiddenPresets=["travel"], cups=[
+        dict(name="Poranna", ml=275, icon="glass", hidden=True)])
+    await call(normal, revision=saved["revision"], data=cups)
+    assert (await call(viewer))["data"] == cups
     await call(admin, revision=(await call(admin))["revision"], admin=True)
+    stored = await hass.data["brewhub"]["store"].async_load()
+    assert stored["machines"][entity]["data"] == cups
     await denied(normal)
     assert (await hass.data["brewhub"]["store"].async_load())["admin"]
     await hass.async_block_till_done()

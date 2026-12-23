@@ -132,7 +132,7 @@ const params=name=>[
   ...(products.indexOf(name)>1?[{field:'milk_s',min:1,max:40,step:1,default:10},{field:'milk_foam_s',min:1,max:30,step:1,default:5}]:[])
 ]
 const sample=(uid,product,person)=>({uid,product,person,name:product[0].toUpperCase()+product.slice(1),created:Date.now(),values:{},custom:false,volume:product==='espresso'?40:180,capacity:0})
-let data={queue:[sample('1','cappuccino','Anna')],history:[sample('2','espresso','Jan')],favorites:[sample('3','cortado','Anna'),sample('4','espresso','Jan')],cups:[{name:'Latte',icon:'latte',ml:320},{name:'Espresso',icon:'espresso',ml:80}]}
+let data={queue:[sample('1','cappuccino','Anna')],history:[sample('2','espresso','Jan')],favorites:[sample('3','cortado','Anna'),sample('4','espresso','Jan')],cups:[]}
 let revision=1
 const fake={user:{id:'demo',is_admin:true},states:{
   [status]:{state:'coffee_ready',attributes:{brew_ready:true,percents:{filter_change:72,cleaning:88,descale:95}}},
@@ -141,7 +141,7 @@ const fake={user:{id:'demo',is_admin:true},states:{
 },callService:async()=>{},callWS:async msg=>{
   if(msg.type==='jura/machines') return {machines:[{entities:{status},products:products.map(name=>({name,params:params(name)}))}]}
   if(msg.data){data=msg.data;revision++}
-  return {version:'0.1.0',revision:String(revision),data,lease:'demo'}
+  return {version:'0.1.2',revision:String(revision),data,lease:'demo'}
 }}
 const live=()=>{try{return parent.document.querySelector('home-assistant')?.hass}catch{}}
 let preview=parent===window && !live(),card,last,options
@@ -184,12 +184,13 @@ function refresh(){
   connection.dataset.state=card?.storageError?'error':card?.revision?'connected':'loading'
   connection.title=card?.storageError?panelText(card.storageError,lang):card?.revision?'BrewHub ✓':'…'
   connection.setAttribute('aria-label',connection.title)
-  setup.hidden=preview || !['setup','offlineSync'].includes(card?.storageError)
+  setup.hidden=preview || !['setup','offlineSync','restart'].includes(card?.storageError)
+  setup.querySelector('a').hidden=card?.storageError==='restart'
   setup.querySelector('span').textContent=card?.storageError?panelText(card.storageError,lang):''
 }
 refresh()
 setInterval(refresh,600)
 if(location.protocol!=='file:') fetch('./status').then(r=>r.json()).then(s=>{
- document.querySelector('footer').textContent='BrewHub 0.1.1 · HA '+(s.integration?'✓':'×')+' · JS '+(s.card?'✓':'×')
+ document.querySelector('footer').textContent='BrewHub 0.1.2 · HA '+(s.integration?'✓':'×')+' · JS '+(s.card?'✓':'×')
 }).catch(()=>{})
 </script></html>

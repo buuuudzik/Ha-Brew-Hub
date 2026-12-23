@@ -10,6 +10,10 @@ Installa e avvia BrewHub in HA. Riavvia Home Assistant Core, aggiungi BrewHub in
 
 ![BrewHub](screenshots/panel.png)
 
+In **Le mie tazze**, attiva **Nascondi** per escludere una tazza dai suggerimenti su tutti i dispositivi. Disattivalo per ripristinarla. Riavvia HA Core dopo l’aggiornamento alla versione 0.1.2.
+
+![80–400 ml](screenshots/cups.png)
+
 ## Demo
 
 La demo non eroga bevande. Inserisci il nome prima di salvare un preferito e cercalo negli elenchi. Tocca la fotocamera per aggiungere una foto. Salva tazze con nome, ml e foto. Scegli tazza o ml e intensità sulla riga senza modificare il preferito.

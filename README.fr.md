@@ -10,6 +10,10 @@ Installez et démarrez BrewHub dans HA. Redémarrez Home Assistant Core, ajoutez
 
 ![BrewHub](screenshots/panel.png)
 
+Dans **Mes tasses**, activez **Masquer** pour retirer une tasse des suggestions sur tous les appareils. Désactivez-le pour la retrouver. Redémarrez HA Core après la mise à jour 0.1.2.
+
+![80–400 ml](screenshots/cups.png)
+
 ## Demo
 
 La démo ne lance aucune préparation. Entrez un prénom avant de créer un favori et recherchez-le dans les listes. Touchez la caméra pour ajouter une photo. Enregistrez vos tasses avec nom, ml et photo. Choisissez la tasse ou les ml et la force sur chaque ligne sans modifier le favori.

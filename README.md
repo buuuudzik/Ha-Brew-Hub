@@ -10,6 +10,10 @@ Start BrewHub in Home Assistant Apps. Restart Home Assistant Core, add BrewHub u
 
 ![BrewHub](screenshots/panel.png)
 
+Under **My cups**, use **Hide** to remove a cup from suggestions across all clients without deleting it. Turn the switch off to restore it. Restart HA Core after updating to 0.1.2.
+
+![80–400 ml](screenshots/cups.png)
+
 ## Demo
 
 Choose Demo to try the controls without brewing. Enter a person’s name before saving a favorite. Search any list by name. Tap the camera to add a photo. Under My cups, save a name, ml and photo. Choose a cup or type ml and select strength right on a list row. The original favorite stays unchanged.

@@ -1,13 +1,9 @@
 import {thumbnail} from '../photo.mjs'
 import {html,svg,css,LitElement} from 'lit'
 
-export const shapes=['espresso','mug','glass','latte','travel']
-export function validCup(c) {
-  return typeof c?.name==='string' && c.name.trim().length>0 && c.name.length<=40 &&
-    Number.isSafeInteger(c.ml) && c.ml>0 && c.ml<=10000 && shapes.includes(c.icon)
-}
+import {shapes,validCup} from '../cups.mjs'
 
-function icon(shape) {
+export function cupIcon(shape) {
   const mug=shape==='mug' || shape==='espresso'
   const top={espresso:20,mug:10,glass:14,latte:4,travel:7}[shape]
   const x={espresso:8,mug:7,glass:9,latte:12,travel:10}[shape]
@@ -25,11 +21,10 @@ function icon(shape) {
 }
 
 class JuraCups extends LitElement {
-  static properties={save:{attribute:false},revision:{attribute:false},loading:{state:true},presets:{attribute:false},capacity:{attribute:false},
+  static properties={save:{attribute:false},revision:{attribute:false},loading:{state:true},catalog:{attribute:false},manage:{attribute:false},toggle:{attribute:false},editing:{state:true},capacity:{attribute:false},
     t:{attribute:false},saved:{state:true},draft:{state:true},error:{state:true},selected:{state:true}}
   choose(c){
-    this.selected=c
-    this.dispatchEvent(new CustomEvent('resize-cup',{detail:c.ml}))
+    this.dispatchEvent(new CustomEvent('resize-cup',{detail:c}))
   }
   async commit(remove=false){
     const {index,...c}=this.draft
@@ -40,16 +35,25 @@ class JuraCups extends LitElement {
     else next[index]=c
     if(!await this.save(next,this.base)) return
     this.draft=null
-    if(!remove) this.choose(c)
+    if(!remove && !c.hidden && !this.manage) this.choose(this.catalog.find(item=>item.index===index) || c)
   }
   render(){
     const t=this.t,d=this.draft
-    const tile=c=>html`<button class="tile" aria-pressed=${String(this.capacity===c.ml && this.selected===c)}
-      @click=${()=>this.choose(c)}>${c.photo?html`<img width="58" height="58" style="border-radius:12px" src=${c.photo} alt="">`:icon(c.icon)}<span>${c.name}</span><b>${c.ml} ml</b></button>`
-    return html`<div class="grid">
-      ${this.presets.map(c=>html`<div>${tile(c)}</div>`)}
-      ${this.saved.map((c,index)=>html`<div>${tile(c)}
-        <button class="edit" @click=${()=>{this.base=this.revision;this.draft={...c,index}}}>✎ ${t('edit')}</button></div>`)}
+    const managing=this.manage || this.editing
+    const entries=this.catalog.filter(c=>managing || !c.hidden)
+    return html`
+    ${!this.manage?html`<button class="edit" aria-pressed=${String(!!this.editing)} @click=${()=>{this.editing=!this.editing}}>⚙ ${t('manageCups')}</button>`:''}
+    <div class="grid" ?data-manage=${managing}>
+      ${entries.map(c=>html`<div>
+        <button class="tile" ?disabled=${c.hidden} aria-pressed=${String(this.capacity===c.ml && this.selected===c.key)}
+          @click=${()=>this.choose(c)}>${c.photo?html`<img width="58" height="58" style="border-radius:12px" src=${c.photo} alt="">`:cupIcon(c.icon)}
+          <span>${c.name}</span><b>${c.ml} ml</b></button>
+        ${managing?html`<label class="hide">
+          <input type="checkbox" role="switch" aria-label=${t('hide')+' '+c.name} .checked=${!!c.hidden} ?disabled=${!!d}
+            @change=${e=>{e.target.checked=!!c.hidden;this.toggle(c)}}>${t('hide')}
+        </label>`:''}
+        ${c.index!=null?html`<button class="edit" @click=${()=>{this.base=this.revision;this.draft={...this.saved[c.index],index:c.index}}}>✎ ${t('edit')}</button>`:''}
+      </div>`)}
     </div>
     ${!d ? html`<button class="add" @click=${()=>{
       this.base=this.revision;this.draft={index:this.saved.length,name:'',icon:'glass',ml:this.capacity || 250}
@@ -71,7 +75,7 @@ class JuraCups extends LitElement {
       }}></label>
       ${d.photo?html`<img width="64" src=${d.photo} alt=""><button @click=${()=>{this.draft={...d,photo:''}}}>×</button>`:''}
       <div class="icons">${shapes.map(shape=>html`<button aria-label=${t(shape==='glass'?'tumbler':shape)} aria-pressed=${String(d.icon===shape)}
-        @click=${()=>{this.draft={...this.draft,icon:shape}}}>${icon(shape)}</button>`)}</div>
+        @click=${()=>{this.draft={...this.draft,icon:shape}}}>${cupIcon(shape)}</button>`)}</div>
       <div class="actions">
         <button class="save" ?disabled=${this.loading || !validCup(d)} @click=${()=>this.commit()}>${t('save')}</button>
         <button @click=${()=>{this.draft=null}}>${t('cancel')}</button>
@@ -82,6 +86,14 @@ class JuraCups extends LitElement {
   static styles=css`
     :host{display:block;margin:10px 0}
     .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(80px,100%),1fr));gap:6px}
+    .grid[data-manage]{grid-template-columns:repeat(auto-fill,minmax(min(144px,100%),1fr));gap:12px}
+    .grid[data-manage]>div{border:1px solid var(--divider-color,#9995);padding:10px;border-radius:12px}
+    .grid[data-manage] .tile{min-height:130px;flex:none;gap:4px;background:var(--bg,transparent)}
+    .hide{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 4px;cursor:pointer;font-size:13px;flex:none}
+    .hide input{appearance:none;cursor:pointer;margin:0;width:34px;height:20px;padding:2px;border-radius:20px;background:#8888;border:0}
+    .hide input:checked{background:var(--coffee,#804721)}
+    .hide input:before{content:'';display:block;width:16px;height:16px;border-radius:50%;background:white}
+    .hide input:checked:before{transform:translateX(14px)}
     .grid>div{display:flex;flex-direction:column}
     button,input{color:inherit;background:transparent;font:inherit;border:1px solid #9996;border-radius:10px;padding:7px;min-width:0}
     button{cursor:pointer;font-size:13px}

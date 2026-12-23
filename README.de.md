@@ -10,6 +10,10 @@ BrewHub in HA installieren und starten. Home Assistant Core neu starten, BrewHub
 
 ![BrewHub](screenshots/panel.png)
 
+Unter **Meine Tassen** blendet **Ausblenden** eine Tasse auf allen Geräten aus. Zum Einblenden ausschalten. Nach dem Update auf 0.1.2 HA Core neu starten.
+
+![80–400 ml](screenshots/cups.png)
+
 ## Demo
 
 Demo startet keinen Bezug. Vor dem Speichern einen Namen eingeben und danach in den Listen suchen. Das Kamerasymbol fügt ein Foto hinzu. Unter Meine Tassen Namen, ml und Foto speichern. Direkt am Eintrag Tasse oder ml und Stärke wählen. Der Favorit bleibt unverändert.

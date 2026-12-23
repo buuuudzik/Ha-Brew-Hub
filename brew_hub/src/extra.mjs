@@ -1,4 +1,7 @@
 const labels={
+ restart:'Restart HA Core and refresh the browser.|Uruchom ponownie HA Core i odśwież przeglądarkę.|HA Core neu starten und Seite neu laden.|Reinicia HA Core y recarga el navegador.|Redémarrez HA Core et actualisez la page.|Riavvia HA Core e aggiorna la pagina.|Reinicie o HA Core e atualize a página.',
+ hide:'Hide|Ukryj|Ausblenden|Ocultar|Masquer|Nascondi|Ocultar',
+ manageCups:'Manage cups|Zarządzaj szklankami|Tassen verwalten|Gestionar tazas|Gérer les tasses|Gestisci tazze|Gerir chávenas',
  people:'People|Osoby|Personen|Personas|Personnes|Persone|Pessoas',
  newPerson:'New person|Nowa osoba|Neue Person|Nueva persona|Nouvelle personne|Nuova persona|Nova pessoa',
  personHint:'Save a drink with a name to show it here.|Zapisz napój z imieniem, aby osoba pojawiła się tutaj.|Ein Getränk mit Namen speichern, um die Person hier zu sehen.|Guarda una bebida con nombre para ver la persona aquí.|Enregistrez une boisson avec un prénom pour voir la personne ici.|Salva una bevanda con un nome per vedere la persona qui.|Guarde uma bebida com nome para ver a pessoa aqui.',

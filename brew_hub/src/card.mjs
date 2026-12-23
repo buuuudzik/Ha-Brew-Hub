@@ -1,7 +1,8 @@
 import {adjust,orderKey,matches} from './quick.mjs'
 import {thumbnail} from './photo.mjs'
 import {extra} from './extra.mjs'
-import {validCup} from './shared/jura-cups.mjs'
+import {cupIcon} from './shared/jura-cups.mjs'
+import {validCup,cupCatalog} from './cups.mjs'
 import {levels as steps,estimate,glass,glassStyles} from './shared/jura-glass.mjs'
 import {recipeParams,recipeData,controls,cup,recipeStyles} from './shared/jura-recipes.mjs'
 import {juraArt,machineStyles} from './shared/jura-art.mjs'
@@ -121,6 +122,7 @@ export class JuraZ10 extends LitElement {
       if(config[key]!=null && (!Number.isFinite(config[key]) || config[key]<=0)) throw new Error(key)
     }
     if(config.cups!==undefined && (!Array.isArray(config.cups) || !config.cups.every(validCup))) throw Error('Invalid cups')
+    this.cupKey=null
     this.capacity=config.cup_ml ?? 0
     this.config=config
     this.values={}
@@ -159,7 +161,7 @@ export class JuraZ10 extends LitElement {
     try{
       const response=await this.rpc({})
       if(generation!==this.generation || this.pending || revision!==this.revision) return
-      if(response.version!=='0.1.0') throw {code:'unknown_command'}
+      if(response.version!=='0.1.2') throw {code:'restart'}
       if(response.data) this.lists=response.data
       this.revision=response.revision
       this.adminOnly=response.admin
@@ -168,7 +170,7 @@ export class JuraZ10 extends LitElement {
       this.storageError=''
     }catch(e){
       if(generation!==this.generation) return
-      this.storageError=e.code==='denied'?'denied':e.code==='unknown_command'?'setup':'offlineSync'
+      this.storageError=e.code==='restart'?'restart':e.code==='denied'?'denied':e.code==='unknown_command'?'setup':'offlineSync'
       this.lists=emptyLists()
       this.revision=undefined
     }finally{this.syncing=false}
@@ -196,12 +198,21 @@ export class JuraZ10 extends LitElement {
       await this.saveLists({...this.lists,[list]:this.lists[list].map(o=>o.uid===order.uid?{...o,photo}:o)}, {}, revision)
     }catch{this.notice='photoError'}
   }
-  quick(order,list,t){
+  toggleCup(c){
+    if(c.index!=null){
+      const cups=this.lists.cups.map((item,i)=>i===c.index?{...item,hidden:!item.hidden}:item)
+      return this.saveLists({...this.lists,cups})
+    }
+    const hidden=new Set(this.lists.hiddenPresets || [])
+    if(c.hidden) hidden.delete(c.key)
+    else hidden.add(c.key)
+    return this.saveLists({...this.lists,hiddenPresets:[...hidden]})
+  }
+  quick(order,list,t,cups){
     const params=recipeParams(this.profile,this.config.entity,order.product)
     const strength=params.find(p=>p.field==='strength')
     const draft=this.drafts[order.uid] || {}
     const change=fields=>{this.drafts={...this.drafts,[order.uid]:fields?{...draft,...fields}:{}}}
-    const cups=[...this.lists.cups,...(this.config.cups || [])]
     const value=draft.strength ?? order.values.strength ?? strength?.default
     let preview
     try{preview=adjust(order,params,this.config,draft)}catch{}
@@ -211,9 +222,9 @@ export class JuraZ10 extends LitElement {
       </select></label>`:''}
       ${estimate(params,order.values,0,this.config)?html`
         <label>${t('fit')} <input type="number" placeholder="ml" min="1" max="10000" .value=${String(draft.ml || '')}
-          @input=${e=>change({ml:e.target.valueAsNumber || 0})}></label>
-        ${cups.map(c=>html`<button class="mini" aria-pressed=${String(c.ml===draft.ml)} @click=${()=>change({ml:c.ml})}>
-          ${c.photo?html`<img src=${c.photo} alt="">`:'☕'} ${c.name} · ${c.ml} ml</button>`)}`:''}
+          @input=${e=>change({ml:e.target.valueAsNumber || 0,cupKey:null})}></label>
+        ${cups.map(c=>html`<button class="mini" aria-pressed=${String(c.key===draft.cupKey)} @click=${()=>change({ml:c.ml,cupKey:c.key})}>
+          ${c.photo?html`<img src=${c.photo} alt="">`:cupIcon(c.icon)} ${c.name} · ${c.ml} ml</button>`)}`:''}
       ${draft.ml || draft.strength!=null?html`<button class="mini" @click=${()=>change(null)}>↺ ${t('reset')}</button>
         <strong>${preview?(preview.volume==null?'':'≈ '+preview.volume+' ml'):t('small')}</strong>`:''}
     </div>`
@@ -280,6 +291,17 @@ list: favorites</pre>
     const drink=drinks(this.hass,this.config.entity).find(item=>item.product===order.product)
     if(!drink?.enabled) return
     await this.brew(drink.id,t,order,queued)
+  }
+  willUpdate(changed){
+    if(!changed.has('lists') || !this.config || !this.lists) return
+    const keys=new Set(cupCatalog(this.lists,this.config.cups || [],k=>k).filter(c=>!c.hidden).map(c=>c.key))
+    if(this.cupKey && !keys.has(this.cupKey)){
+      this.capacity=0
+      this.cupKey=null
+    }
+    for(const [uid,draft] of Object.entries(this.drafts)){
+      if(draft.cupKey && !keys.has(draft.cupKey)) this.drafts[uid]={strength:draft.strength}
+    }
   }
   updated(){
     if(this.notice && this.notice!==this.lastNotice){
@@ -371,6 +393,8 @@ list: favorites</pre>
     const model=this.custom && chosen ? estimate(chosen.params,this.values,this.capacity,this.config) : null
     const preview=chosen && !this.custom ? defaultVolume(this.profile,this.config,chosen.product) : null
     const lists=this.lists ?? emptyLists(),next=lists.queue[0]
+    const catalog=cupCatalog(lists,this.config.cups || [],t)
+    const visibleCups=catalog.filter(c=>!c.hidden)
     const peopleView=this.view==='people'
     const personKey=name=>name?.trim().toLowerCase() || ''
     const people=new Map()
@@ -420,7 +444,7 @@ list: favorites</pre>
           this.saveLists({...lists,[list]:items.map(o=>o===order?{...o,person:person.trim()}:o)})
         }}>♙ ${order.person || t('person')} ✎</button>
       </div>
-      ${this.readonly?'':this.quick(order,list,t)}
+      ${this.readonly?'':this.quick(order,list,t,visibleCups)}
       <div class="order-actions" ?hidden=${this.readonly}>
         ${order.photo?html`<button class="mini" @click=${()=>this.picture(list,order,null)}>📷 ×</button>`:''}
         ${list==='queue'?html`
@@ -481,11 +505,12 @@ list: favorites</pre>
 
         ` : ''}
         <details class="cups" .open=${view==='cups' || !!model}><summary>${t('cups')}${this.capacity?' · '+this.capacity+' ml':''}</summary>
-          <brewhub-jura-cups .saved=${lists.cups} .revision=${this.revision} .save=${(cups,revision)=>this.saveLists({...lists,cups},{},revision)} .presets=${this.config.cups ?? []}
-            .capacity=${this.capacity} .t=${t} @resize-cup=${e=>{this.capacity=e.detail}}></brewhub-jura-cups>
-          ${!model ? html`<small>${t('fitHint')}</small>`:''}
+          <brewhub-jura-cups .saved=${lists.cups} .revision=${this.revision} .save=${(cups,revision)=>this.saveLists({...lists,cups},{},revision)} .catalog=${catalog}
+            .manage=${view==='cups'} .selected=${this.cupKey} .toggle=${c=>this.toggleCup(c)}
+            .capacity=${this.capacity} .t=${t} @resize-cup=${e=>{this.capacity=e.detail.ml;this.cupKey=e.detail.key}}></brewhub-jura-cups>
+          ${!model && view!=='cups' ? html`<small>${t('fitHint')}</small>`:''}
         </details>
-        ${glass(model,this.capacity,t,n=>{this.capacity=n || 0},fit=>{this.values={...this.values,...fit}})}
+        ${glass(model,this.capacity,t,n=>{this.capacity=n || 0;this.cupKey=null},fit=>{this.values={...this.values,...fit}})}
         <label>♙ ${t('person')} <input maxlength="80" list="people" .value=${this.person} @input=${e=>{this.person=e.target.value}}></label>
         <div class="row brew-actions"><span>${chosen?.name ?? t('drink')}
           ${chosen && !chosen.enabled ? ' · '+t('blocked') : ''}</span>
@@ -596,6 +621,7 @@ list: favorites</pre>
     .mini,.quick select,input,.picture{color:inherit;background:#be8b5210;border:1px solid #aa805644;border-radius:10px;padding:8px;font:inherit;max-width:100%;box-sizing:border-box}
     .mini[aria-pressed=true]{border-color:#b67d45;background:#be8b5233}
     .quick input{width:80px}
+    .quick svg{vertical-align:middle;width:28px;height:28px}
     .quick img{width:32px;height:32px;vertical-align:middle;border-radius:7px}
     .picture{position:relative;display:grid;place-items:center;width:60px;height:60px;overflow:hidden;padding:0;font-size:22px}
     .picture img{width:100%;height:100%}

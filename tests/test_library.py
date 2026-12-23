@@ -18,6 +18,18 @@ class Library(unittest.TestCase):
             with self.assertRaises(ValueError):
                 lib.validate({**data, "cups":[{**cup,key:value}]})
 
+    def test_visibility(self):
+        old = lib.empty()
+        old["cups"] = [dict(name="Home",ml=275,icon="glass")]
+        updated = {**old, "hiddenPresets":["espresso","travel"],
+                   "cups":[dict(old["cups"][0],hidden=True)]}
+        merged = lib.merge(old,old,updated,lambda _: True)
+        self.assertEqual(lib.visible(merged, lambda _: False), updated)
+        for bad in [dict(updated,hiddenPresets=["no"]),dict(updated,hiddenPresets="glass"),
+                    dict(updated,cups=[dict(old["cups"][0],hidden=1)])]:
+            with self.assertRaises(ValueError):
+                lib.validate(bad)
+
     def test_restricted(self):
         first = dict(name="Coffee", person="Anne", product="coffee", uid="aa",
                      volume=120, capacity=200, custom=False, values={}, created=1)

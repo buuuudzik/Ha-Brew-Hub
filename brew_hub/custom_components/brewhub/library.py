@@ -15,9 +15,16 @@ def number(n):
 
 
 def validate(data):
-    if not isinstance(data, dict) or set(data) != set(LISTS):
+    if not isinstance(data, dict) or (set(data) - {"hiddenPresets"}) != set(LISTS):
         raise ValueError
-    for key, rows in data.items():
+    hidden = data.get("hiddenPresets", [])
+    if (not isinstance(hidden, list) or len(hidden) > 105
+            or any(not isinstance(item, str) or len(item) > 150 or not (
+                item in ("espresso","glass","mug","latte","travel") or item.startswith("config:")
+            ) for item in hidden)):
+        raise ValueError
+    for key in LISTS:
+        rows = data[key]
         seen = set()
         if not isinstance(rows, list) or len(rows) > 100:
             raise ValueError
@@ -32,7 +39,8 @@ def validate(data):
             ):
                 raise ValueError
             if key == "cups":
-                if (set(row) - {"name", "photo", "ml", "icon"} or len(name) > 40
+                if (set(row) - {"name", "photo", "ml", "icon", "hidden"} or len(name) > 40
+                        or type(row.get("hidden", False)) != bool
                         or type(row.get("ml")) != int or not 1 <= row["ml"] <= 10000
                         or row.get("icon") not in ("espresso","mug","glass","latte","travel")):
                     raise ValueError
@@ -56,13 +64,13 @@ def validate(data):
 
 
 def visible(data, allowed):
-    return {key: [row for row in rows if key == "cups" or allowed(row["product"])]
-            for key, rows in data.items()}
+    return {**data, **{key: [row for row in data[key] if allowed(row["product"])]
+                       for key in LISTS[:-1]}}
 
 
 def merge(rows, filtered, updated, control):
     """Keep inaccessible entries in place. Check only affected products."""
-    result = {"cups": updated["cups"]}
+    result = dict(updated)
     for key in LISTS[:-1]:
         old = {r["uid"]: r for r in filtered[key]}
         new = {r["uid"]: r for r in updated[key]}
