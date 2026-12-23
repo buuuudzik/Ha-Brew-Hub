@@ -10,7 +10,7 @@ Zainstaluj i uruchom BrewHub. Uruchom ponownie Home Assistant Core, a potem otw�
 
 ![BrewHub](screenshots/panel.png)
 
-W zakładce **Moje szklanki** włącz **Ukryj**, aby wyłączyć podpowiadanie naczynia na wszystkich urządzeniach. Wyłącz przełącznik, aby je przywrócić. Własne kubki, zdjęcia i przepisy pozostają zapisane. Po aktualizacji do 0.1.6 uruchom ponownie HA Core i odśwież przeglądarkę.
+W zakładce **Moje szklanki** włącz **Ukryj**, aby wyłączyć podpowiadanie naczynia na wszystkich urządzeniach. Wyłącz przełącznik, aby je przywrócić. Własne kubki, zdjęcia i przepisy pozostają zapisane. Po aktualizacji do 0.1.7 uruchom ponownie HA Core i odśwież przeglądarkę.
 
 ![80–400 ml](screenshots/cups.png)
 

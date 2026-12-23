@@ -25,23 +25,31 @@ export function recipeData(entity,drink,values) {
   return data
 }
 
+const bean=filled=>html`<svg viewBox="0 0 24 28" aria-hidden="true" class=${filled?'filled':''}>
+              <g transform="rotate(32 12 14)">
+                <ellipse cx="12" cy="14" rx="8" ry="11" stroke-width="1.5"/>
+                <path d="M12 3C5 12 19 16 12 25" stroke-width="2" fill="none"/>
+              </g>
+            </svg>`
+
+export function strengthSummary(value,t){
+  return html`<span class="bean-summary" aria-label=${t('strength')+' '+value}>
+    ${t('strength')} ${Array.from({length:Math.min(20,value)},()=>bean(true))}
+  </span>`
+}
+
 export function controls(drink,values,t,hass,change,group='recipe') {
   return drink.params.map(p=>{
     const value=values[p.field] ?? p.default
     if(p.field==='strength') {
       const options=levels(p)
       return html`<div class="strength">
-        <div>${t(p.field)} <b>${value ?? '—'}</b></div>
+        <div>${t(p.field)}</div>
         <div role="radiogroup" aria-label=${t(p.field)} class="beans">
           ${options.map(n=>html`<label class="bean">
             <input type="radio" name=${group+"-strength"} aria-label=${String(n)} value=${n}
               .checked=${value!=null && n===Number(value)} @change=${()=>change(p.field,n)}>
-            <svg viewBox="0 0 24 28" aria-hidden="true" class=${value!=null && n<=value?'filled':''}>
-              <g transform="rotate(32 12 14)">
-                <ellipse cx="12" cy="14" rx="8" ry="11" stroke-width="1.5"/>
-                <path d="M12 3C5 12 19 16 12 25" stroke-width="2" fill="none"/>
-              </g>
-            </svg>
+            ${bean(value!=null && n<=value)}
           </label>`)}
         </div>
       </div>`
@@ -121,7 +129,9 @@ export const recipeStyles=css`
   .temp:has(:checked){font-weight:700;background:color-mix(in srgb,var(--heat) 12%,transparent);box-shadow:inset 0 0 0 1px var(--heat)}
   .temp:has(:checked),.temp:hover{border-color:var(--heat)}
   .temp:has(:focus-visible){outline:2px solid var(--primary-color,#2974ab)}
-  .strength b{float:right;text-align:right}
+  .bean-summary{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin-top:8px}
+  .bean-summary svg{width:18px;fill:#8f4e27;stroke:#bd834f}
+  .bean-summary path{stroke:#f6cb94}
   .beans{display:flex;flex-wrap:wrap}
   .bean{position:relative;display:grid;place-items:center;flex:1 0 24px;height:40px}
   .bean input,.temp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}

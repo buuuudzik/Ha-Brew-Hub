@@ -11,7 +11,7 @@ from homeassistant.helpers.storage import Store
 from .library import merge, empty, validate, visible, with_people
 
 DOMAIN = "brewhub"
-VERSION = "0.1.6"
+VERSION = "0.1.7"
 
 
 async def async_setup_entry(hass, entry):

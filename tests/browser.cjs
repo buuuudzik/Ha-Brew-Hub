@@ -159,7 +159,7 @@ const assert=require('node:assert/strict')
  await search.fill('aNN')
  assert.equal(await card.locator('.order-row').count(),1)
  const row=card.locator('.order-row').first()
- await row.locator('select').selectOption('9')
+ await row.locator('.quick .bean').nth(8).click()
  await row.locator('.cup-picker summary').click()
  await row.getByText('Latte · 350 ml',{exact:false}).click()
  await card.locator('.brew-modal .accept').click()
@@ -299,6 +299,23 @@ const assert=require('node:assert/strict')
  assert.equal(await latest.locator('.picture img').getAttribute('src'),cupPhoto)
  await latest.locator('.quick button').filter({hasText:'Cofnij'}).click()
  await page.screenshot({path:'screenshots/history.png',fullPage:true})
+ for(const section of ['history','favorites','queue']){
+   await tab(section)
+   const source=card.locator('.order-row').first()
+   await source.locator('.quick .bean').nth(3).click()
+   assert.equal(await source.locator('.quick .filled').count(),4)
+   if(section==="history"){
+     await source.locator(".cup-picker summary").click()
+     await source.locator(".cup-options button").filter({hasText:"Espresso"}).click()
+   }
+   const before=await card.evaluate(c=>c.lists.queue.length)
+   await source.locator('.enqueue').click()
+   await page.waitForFunction(n=>document.querySelector('brewhub-card').lists.queue.length===n+1,before)
+   const items=await card.evaluate(c=>c.lists.queue)
+   assert.equal(items.at(-1).values.strength,4)
+   if(section==="history") assert.equal(items.at(-1).capacity,80)
+   assert.equal(new Set(items.map(item=>item.uid)).size,items.length)
+ }
  await list.evaluate(c=>c.hidden=false)
  await list.evaluate(async c=>{
    c.hass={...c.hass,callWS:async()=>{throw {code:'denied'}}}

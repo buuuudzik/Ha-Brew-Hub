@@ -4,8 +4,8 @@ import {thumbnail} from './photo.mjs'
 import {extra} from './extra.mjs'
 import {cupIcon} from './shared/jura-cups.mjs'
 import {validCup,cupCatalog,cupSnapshot} from './cups.mjs'
-import {levels as steps,estimate,glass,glassStyles,limitText} from './shared/jura-glass.mjs'
-import {recipeParams,recipeData,controls,cup,recipeStyles} from './shared/jura-recipes.mjs'
+import {estimate,glass,glassStyles,limitText} from './shared/jura-glass.mjs'
+import {recipeParams,recipeData,controls,strengthSummary,cup,recipeStyles} from './shared/jura-recipes.mjs'
 import {juraArt,machineStyles} from './shared/jura-art.mjs'
 import {LitElement, html, css} from 'lit'
 import {languages,resolveLanguage, translate} from './locale.mjs'
@@ -169,7 +169,7 @@ export class JuraZ10 extends LitElement {
     try{
       const response=await this.rpc({})
       if(generation!==this.generation || this.pending || revision!==this.revision) return
-      if(response.version!=='0.1.6') throw {code:'restart'}
+      if(response.version!=='0.1.7') throw {code:'restart'}
       if(response.data) this.lists=response.data
       this.revision=response.revision
       this.adminOnly=response.admin
@@ -310,9 +310,8 @@ export class JuraZ10 extends LitElement {
     }
     return html`<div class="quick">
       ${list==='history' && params.length?html`<span class="next-brew">${t('nextBrew')}</span>`:''}
-      ${strength?html`<label class="strength-field">${t('strength')} <select @change=${e=>change({strength:+e.target.value})}>
-        ${steps(strength).map(n=>html`<option .selected=${value===n} value=${n}>${n}</option>`)}
-      </select></label>`:''}
+      ${strength && this.editingDrink!==order.uid?controls({params:[strength]},{strength:value},t,this.hass,
+        (_,n)=>change({strength:n}),'quick-'+order.uid):''}
       ${estimate(params,draft.values || order.values,0,this.config)?html`
         <details class="cup-picker">
           <summary>${selected?.photo?html`<img src=${selected.photo} alt="">`:cupIcon(selected?.icon || 'glass')}
@@ -562,8 +561,8 @@ list: favorites</pre>
     const total=estimate(params,values,capacity,this.config)?.total ?? volume
     const revision=this.revision
     const description=[prepared.name===drink.name?'':drink.name,prepared.person,
-      total?'≈ '+total+' ml':'',values.strength!=null?t('strength')+' '+values.strength:''].filter(Boolean).join(' · ')
-    if(!await ask(this,t,{title:t('confirm')+' '+prepared.name+'?',detail:description,accept:t('brew')}) || !current()) return
+      total?'≈ '+total+' ml':''].filter(Boolean).join(' · ')
+    if(!await ask(this,t,{title:t('confirm')+' '+prepared.name+'?',detail:html`${description}${values.strength!=null?strengthSummary(values.strength,t):''}`,accept:t('brew')}) || !current()) return
     if(revision!==this.revision){this.notice='conflict';return}
     clearTimeout(this.noticeTimer)
     this.pending=true
@@ -692,14 +691,18 @@ list: favorites</pre>
         ${order.photo?html`<button class="mini" @click=${()=>this.picture(list,order,null)}>${t('removePhoto')}</button>`:''}
         ${list==='queue'?html`
           <button class="mini" title=${t('moveUp')} ?disabled=${!index} @click=${()=>this.moveOrder(order.uid,-1)}>↑</button>
-          <button class="mini" title=${t('moveDown')} ?disabled=${index===items.length-1} @click=${()=>this.moveOrder(order.uid,1)}>↓</button>`:
-          html`<button class="mini" title=${t('queueAdd')} ?disabled=${!ready} @click=${()=>add('queue',ready)}>＋ ${t('queueAdd')}</button>`}
+          <button class="mini" title=${t('moveDown')} ?disabled=${index===items.length-1} @click=${()=>this.moveOrder(order.uid,1)}>↓</button>`:''}
         ${list!=='favorites'?html`<button class="mini" title=${t('addFavorite')} ?disabled=${!ready} @click=${()=>add('favorites',ready)}>♡ ${t('addFavorite')}</button>`:''}
         <button class="mini" title=${t('remove')} @click=${async()=>{
           if(list==='recipes' && !await ask(this,t,{title:t('remove')+' · '+order.name+'?',accept:t('remove'),icon:'📖'})) return
           this.removeOrder(list,order.uid)
         }}>${t('remove')}</button>
-        </div><button class="brew-again" ?disabled=${!ready || !available(order) || this.pending || this.busy || this.readonly} @click=${()=>this.brewOrder(ready,t,list==='queue')}>☕ ${t('brew')}</button>
+        </div><div class="repeat-actions">
+          <button class="mini enqueue" ?disabled=${!ready || this.pending} @click=${async()=>{
+            if(await add('queue',ready)) this.notice='queued'
+          }}>＋ ${t('queueAdd')}</button>
+          <button class="brew-again" ?disabled=${!ready || !available(order) || this.pending || this.busy || this.readonly} @click=${()=>this.brewOrder(ready,t,list==='queue')}>☕ ${t('brew')}</button>
+        </div>
       </div>
       ${!this.readonly && this.editingDrink===order.uid && params.length?this.orderEditor(order,list,params,ready,t):''}
       </div>`
@@ -1005,8 +1008,12 @@ list: favorites</pre>
     .quick{gap:10px 14px;min-width:0}
     .next-brew{font-size:13px;font-weight:600;color:var(--secondary-text-color,#777)}
     .quick:empty{display:none}
-    .quick .strength-field,.cup-options label{display:flex;align-items:center;gap:8px;font-size:14px}
-    .strength-field select{min-width:60px;height:40px}
+    .cup-options label{display:flex;align-items:center;gap:8px;font-size:14px}
+    .quick .strength{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;max-width:100%;flex-wrap:wrap}
+    .quick .beans{flex:1 1 240px;min-width:0}
+    .quick .bean svg{width:20px}
+    .repeat-actions{display:flex;flex-wrap:wrap;gap:10px;flex:auto;align-items:center}
+    .repeat-actions .enqueue{min-height:44px;flex:1;font-weight:650}
     .quick .customize{font-size:13px;padding:9px 12px}
     .quick .cup-picker{margin:0;padding:0;border:0;min-width:0;max-width:100%}
     :host([panel]) .order-lists .cup-picker summary,.cup-picker summary{
@@ -1026,13 +1033,13 @@ list: favorites</pre>
     .secondary-actions .mini{background:none;border-color:transparent;padding:5px 6px;font-size:13px;font-weight:550;color:var(--coffee,inherit)}
     .secondary-actions .mini:hover{background:var(--active,#b67d4520)}
     .secondary-actions .mini:last-child{color:var(--danger,#b14b37)}
-    .brew-again{min-height:44px;flex:1}
+    .brew-again{min-height:44px;flex:1;white-space:nowrap}
     @media(min-width:951px){
       :host([panel]) .order-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px 22px;padding:20px}
       :host([panel]) .order-tools{display:contents}
       :host([panel]) .order-row>.line{grid-column:1;grid-row:1;gap:16px;justify-content:flex-start}
       :host([panel]) .order-info{flex:0 1 auto}
-      :host([panel]) .brew-again{grid-column:2;grid-row:1;padding-inline:22px}
+      :host([panel]) .repeat-actions{grid-column:2;grid-row:1}
       :host([panel]) .quick{grid-column:1/-1}
       :host([panel]) .secondary-actions{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
       :host([panel]) .secondary-actions .mini:last-child{margin-left:auto}

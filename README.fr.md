@@ -10,7 +10,7 @@ Installez et démarrez BrewHub. Redémarrez Home Assistant Core, ouvrez BrewHub 
 
 ![BrewHub](screenshots/panel.png)
 
-Dans **Mes tasses**, activez **Masquer** pour retirer une tasse des suggestions sur tous les appareils. Désactivez-le pour la retrouver. Redémarrez HA Core après la mise à jour 0.1.6.
+Dans **Mes tasses**, activez **Masquer** pour retirer une tasse des suggestions sur tous les appareils. Désactivez-le pour la retrouver. Redémarrez HA Core après la mise à jour 0.1.7.
 
 ![80–400 ml](screenshots/cups.png)
 

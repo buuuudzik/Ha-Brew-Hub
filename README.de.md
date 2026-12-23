@@ -10,7 +10,7 @@ BrewHub installieren und starten. Home Assistant Core neu starten, BrewHub als A
 
 ![BrewHub](screenshots/panel.png)
 
-Unter **Meine Tassen** blendet **Ausblenden** eine Tasse auf allen Geräten aus. Zum Einblenden ausschalten. Nach dem Update auf 0.1.6 HA Core neu starten.
+Unter **Meine Tassen** blendet **Ausblenden** eine Tasse auf allen Geräten aus. Zum Einblenden ausschalten. Nach dem Update auf 0.1.7 HA Core neu starten.
 
 ![80–400 ml](screenshots/cups.png)
 

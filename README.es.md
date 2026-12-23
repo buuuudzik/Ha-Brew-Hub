@@ -10,7 +10,7 @@ Instala e inicia BrewHub. Reinicia Home Assistant Core, abre BrewHub como admini
 
 ![BrewHub](screenshots/panel.png)
 
-En **Mis tazas**, activa **Ocultar** para quitar una taza de las sugerencias en todos los dispositivos. Desactívalo para recuperarla. Reinicia HA Core tras actualizar a 0.1.6.
+En **Mis tazas**, activa **Ocultar** para quitar una taza de las sugerencias en todos los dispositivos. Desactívalo para recuperarla. Reinicia HA Core tras actualizar a 0.1.7.
 
 ![80–400 ml](screenshots/cups.png)
 

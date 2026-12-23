@@ -149,7 +149,7 @@ const fake={user:{id:'demo',is_admin:true},states:{
     }
     data={...msg.data,people:[...people.values()]};revision++
   }
-  return {version:'0.1.6',revision:String(revision),data,lease:'demo'}
+  return {version:'0.1.7',revision:String(revision),data,lease:'demo'}
 }}
 const live=()=>{try{return parent.document.querySelector('home-assistant')?.hass}catch{}}
 let installation
@@ -221,6 +221,6 @@ function refresh(){
 refresh()
 setInterval(refresh,600)
 if(location.protocol!=='file:') fetch('./status').then(r=>r.json()).then(s=>{
- document.querySelector('footer').textContent='BrewHub 0.1.6 · HA '+(s.integration?'✓':'×')+' · JS '+(s.card?'✓':'×')
+ document.querySelector('footer').textContent='BrewHub 0.1.7 · HA '+(s.integration?'✓':'×')+' · JS '+(s.card?'✓':'×')
 }).catch(()=>{})
 </script></html>

@@ -1,3 +1,9 @@
+## 0.1.7
+
+- Add an adjusted copy to the queue from any drink list, including the queue itself.
+- Select strength with coffee beans in quick controls and the editor. Show beans in brew confirmations.
+- Restart HA Core and refresh the browser after updating.
+
 ## 0.1.6
 
 - Choose or create a person directly in the drink editor.

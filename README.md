@@ -10,7 +10,7 @@ Install and start BrewHub. Restart Home Assistant Core, then open BrewHub as an 
 
 ![BrewHub](screenshots/panel.png)
 
-Under **My cups**, use **Hide** to remove a cup from suggestions across all clients without deleting it. Turn the switch off to restore it. Restart HA Core after updating to 0.1.6.
+Under **My cups**, use **Hide** to remove a cup from suggestions across all clients without deleting it. Turn the switch off to restore it. Restart HA Core after updating to 0.1.7.
 
 ![80–400 ml](screenshots/cups.png)
 
