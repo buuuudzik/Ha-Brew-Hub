@@ -108,9 +108,11 @@ export function defaultVolume(profile,config,product) {
   return single ? 2*single.total : null
 }
 
-const emptyLists=()=>({recipes:[],cups:[],queue:[],history:[],favorites:[]})
+const personKey=name=>name?.trim().toLowerCase() || ''
+const drinkLists=['favorites','recipes','queue','history']
+const emptyLists=()=>({people:[],recipes:[],cups:[],queue:[],history:[],favorites:[]})
 export class JuraZ10 extends LitElement {
-  static properties={recipeDraft:{state:true},uploading:{state:true},recipeQuery:{state:true},picking:{state:true},editingDrink:{state:true},profileName:{state:true},peopleSearch:{state:true},view:{state:true},busy:{state:true},readonly:{state:true},language:{state:true},query:{state:true},person:{state:true},drafts:{state:true},adminOnly:{state:true},capacity:{state:true},profile:{state:true},values:{state:true},custom:{state:true},hass:{attribute:false},config:{state:true},selected:{state:true},pending:{state:true},notice:{state:true},lists:{state:true},storageError:{state:true}}
+  static properties={favoriteFor:{state:true},recipeDraft:{state:true},uploading:{state:true},recipeQuery:{state:true},picking:{state:true},editingDrink:{state:true},profileName:{state:true},peopleSearch:{state:true},view:{state:true},busy:{state:true},readonly:{state:true},language:{state:true},query:{state:true},person:{state:true},drafts:{state:true},adminOnly:{state:true},capacity:{state:true},profile:{state:true},values:{state:true},custom:{state:true},hass:{attribute:false},config:{state:true},selected:{state:true},pending:{state:true},notice:{state:true},lists:{state:true},storageError:{state:true}}
   static getStubConfig(hass){
     return {entity:Object.keys(hass.states).find(id=>/^sensor\..+_status$/.test(id) &&
       (hass.entities?.[id]?.platform==='jura' || hass.states[id].attributes?.brew_ready!=null)) || 'sensor.jura_status'}
@@ -141,6 +143,7 @@ export class JuraZ10 extends LitElement {
     this.query=''
     this.peopleSearch=''
     this.profileName=''
+    this.favoriteFor=null
     this.person=''
     try{this.language=localStorage.getItem('brewhub.lang')}catch{}
     this.storageError=false
@@ -166,7 +169,7 @@ export class JuraZ10 extends LitElement {
     try{
       const response=await this.rpc({})
       if(generation!==this.generation || this.pending || revision!==this.revision) return
-      if(response.version!=='0.1.3') throw {code:'restart'}
+      if(response.version!=='0.1.5') throw {code:'restart'}
       if(response.data) this.lists=response.data
       this.revision=response.revision
       this.adminOnly=response.admin
@@ -354,6 +357,65 @@ list: favorites</pre>
     const {entity_id,product,...values}=custom ? recipeData(this.config.entity,{...drink,params},this.values) : {}
     const volume=custom ? estimate(params,values,this.capacity,this.config)?.total ?? null : defaultVolume(this.profile,this.config,drink.product)
     return {person:this.person.trim(),uid:Date.now().toString(36)+Math.random().toString(36).slice(2),product:drink.product,name:drink.name,custom,values,volume,capacity:this.capacity || 0}
+  }
+  async editPerson(t,original='',remove=false){
+    const revision=this.revision
+    const name=remove?'':await ask(this,t,{
+      title:t(original?'edit':'newPerson'),initial:original || this.peopleSearch,
+      required:true,accept:t('save'),icon:'♙'
+    })
+    if(name==null) return
+    if(remove && !await ask(this,t,{title:t('remove')+' · '+original+'?',detail:t('unlinkPerson'),accept:t('remove'),icon:'♙'})) return
+    if(revision!==this.revision){this.notice='conflict';return}
+    const data={...this.lists}
+    if(name && data.people.some(p=>p!==original && personKey(p)===personKey(name))){
+      this.profileName=name
+      this.peopleSearch=''
+      this.notice='duplicatePerson'
+      return
+    }
+    data.people=original?data.people.map(p=>p===original?name:p).filter(Boolean):[...data.people,name]
+    if(original){
+      for(const key of drinkLists){
+        data[key]=data[key].map(o=>personKey(o.person)===personKey(original)?{...o,person:name}:o)
+      }
+    }
+    if(await this.saveLists(data,{},revision)){
+      this.peopleSearch=''
+      this.profileName=name
+      if(original && personKey(this.person)===personKey(original)) this.person=name
+    }
+  }
+  async openFavorites(name){
+    this.favoriteFor=name
+    this.notice=''
+    await this.updateComplete
+    this.renderRoot.querySelector('.favorite-picker').showModal()
+  }
+  favoritePicker(t,choices){
+    const name=this.favoriteFor
+    if(!name) return ''
+    const selected=new Set(this.lists.favorites.filter(item=>personKey(item.person)===personKey(name)).map(orderKey))
+    const option=order=>{
+      const copy={...order,person:name}
+      const saved=selected.has(orderKey(copy))
+      return html`<button class="mini pick" ?disabled=${saved || this.pending} @click=${async()=>{
+        if(await this.addOrder('favorites',copy)) this.favoriteFor=null
+      }}>
+        ${order.photo?html`<img alt="" src=${order.photo}>`:order.symbol || cup(order.product)}
+        <span>${order.name}</span> ${saved?'✓':'＋'}
+      </button>`
+    }
+    return html`<dialog class="favorite-picker" @cancel=${()=>{this.favoriteFor=null}}>
+      <strong>♡ ${t('addFavorite')} · ${name}</strong>
+      ${this.notice?html`<p>${t(this.notice)}</p>`:''}
+      ${this.lists.recipes.length?html`<h3>${t('recipes')}</h3>
+        <div class="pick-grid">${this.lists.recipes.map(option)}</div>`:''}
+      <h3>${t('total')}</h3>
+      <div class="pick-grid">${choices.map(d=>option({product:d.product,name:d.name,custom:false,values:{},
+        volume:defaultVolume(this.profile,this.config,d.product),capacity:0}))}</div>
+      <div class="order-actions"><button class="mini" @click=${()=>{this.favoriteFor=null}}>${t('cancel')}</button></div>
+    </dialog>`
   }
   async nameRecipe(source,edit=false){
     try{
@@ -546,16 +608,15 @@ list: favorites</pre>
     const catalog=cupCatalog(lists,this.config.cups || [],t)
     const visibleCups=catalog.filter(c=>!c.hidden)
     const peopleView=this.view==='people'
-    const personKey=name=>name?.trim().toLowerCase() || ''
     const people=new Map()
     if(peopleView){
-      for(const list of ['favorites','queue','history']){
-        for(const order of lists[list]){
-          const key=personKey(order.person)
-          if(!key || !key.includes(personKey(this.peopleSearch))) continue
-          if(!people.has(key)) people.set(key,{name:order.person.trim(),favorites:0})
-          if(list==='favorites') people.get(key).favorites++
-        }
+      for(const name of lists.people){
+        const key=personKey(name)
+        if(key.includes(personKey(this.peopleSearch))) people.set(key,{name,favorites:0})
+      }
+      for(const order of lists.favorites){
+        const item=people.get(personKey(order.person))
+        if(item) item.favorites++
       }
     }
     const names=[...people.values()].sort((a,b)=>a.name.localeCompare(b.name,lang))
@@ -627,6 +688,7 @@ list: favorites</pre>
       ${this.readonly?html`<p role="alert">${t('denied')}</p>`:''}
       <div class="feedback" role="status">${this.notice?t(this.notice):''}</div>
       ${this.recipeDialog(t)}
+      ${this.favoritePicker(t,choices)}
       <div class="workspace" ?inert=${!this.revision || this.pending || this.busy}>
       <div class="machine-box" ?hidden=${!menu}><header>
         <div><strong>${this.config.title || 'Jura '+(data.model ?? 'Z10')}</strong>
@@ -699,7 +761,7 @@ list: favorites</pre>
         </div>` : this.readonly?'':html`<small>${t('missing')}</small>`}
       </div>
       <div class="order-lists" ?hidden=${panel && !listView}>
-        <datalist id="people">${[...new Set([...lists.favorites,...lists.queue,...lists.history].map(o=>o.person).filter(Boolean))].map(name=>html`<option value=${name}></option>`)}</datalist>
+        <datalist id="people">${lists.people.map(name=>html`<option value=${name}></option>`)}</datalist>
         ${view==='recipes'?html`
           <div class="people-tools">
             <input type="search" placeholder=${t('recipeSearch')} .value=${this.recipeQuery} @input=${e=>{this.recipeQuery=e.target.value}}>
@@ -713,14 +775,18 @@ list: favorites</pre>
           <div class="people-tools">
             <input type="search" placeholder=${t('search')} .value=${this.peopleSearch}
               @input=${e=>{this.peopleSearch=e.target.value}}>
-            <button @click=${async()=>chooseFor(await ask(this,t,{title:t('newPerson'),detail:t('personHint'),initial:this.peopleSearch,required:true,accept:t('drink'),icon:'♙'}))}>＋ ${t('newPerson')}</button>
+            <button @click=${()=>this.editPerson(t)}>＋ ${t('newPerson')}</button>
           </div>
           <div class="profiles">${names.map(item=>html`
             <button aria-pressed=${String(item===active)} @click=${()=>{this.profileName=item.name}}>
               <span>${item.name[0].toUpperCase()}</span>${item.name} · ♡ ${item.favorites}
             </button>`)}</div>
           ${active?html`<div class="people-tools"><strong>${active.name}</strong>
-            <button @click=${()=>chooseFor(active.name)}>＋ ${t('drink')}</button></div>`:html`<p>${t('personHint')}</p>`}
+            <div class="order-actions">
+            <button class="mini edit-person" @click=${()=>this.editPerson(t,active.name)}>✎ ${t('edit')}</button>
+            <button class="mini remove-person" @click=${()=>this.editPerson(t,active.name,true)}>× ${t('remove')}</button>
+            <button class="add-person-favorite" @click=${()=>this.openFavorites(active.name)}>♡ ${t('addFavorite')}</button>
+            <button class="choose-for" @click=${()=>chooseFor(active.name)}>＋ ${t('drink')}</button></div></div>`:html`<p>${t('personHint')}</p>`}
         `:html`<input type="search" list="people"  placeholder=${t('search')} .value=${this.query} @input=${e=>{this.query=e.target.value}}>`}
         ${(peopleView?['favorites','queue','history']:['queue','favorites','history','recipes']).filter(show).map(key=>html`
           <details .open=${panel || compact || !!this.query.trim()}><summary>${({queue:'☰',favorites:'♡',history:'↶',recipes:'📖'})[key]} ${t(key)} (${lists[key].filter(include).length})</summary>
@@ -818,6 +884,11 @@ list: favorites</pre>
     dialog{border:1px solid var(--divider-color,#aaa);border-radius:16px;padding:22px;max-width:min(420px,80vw);color:inherit;background:var(--card-background-color,#fff)}
     dialog::backdrop{background:#21160f70}
     dialog label,dialog label input{display:block;width:100%;margin:12px 0}
+    dialog.favorite-picker{width:min(580px,86vw);max-width:86vw;max-height:80vh;box-sizing:border-box}
+    .pick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin-bottom:20px}
+    .pick-grid .pick{display:flex;align-items:center;text-align:left;gap:8px;min-height:60px}
+    .pick span{flex:1;min-width:0;overflow-wrap:anywhere}
+    .pick img,.pick svg{width:38px;height:38px;border-radius:8px}
     .symbols{display:flex;gap:6px;flex-wrap:wrap}
     .symbols input{width:90px}
     .picture{overflow-wrap:anywhere}

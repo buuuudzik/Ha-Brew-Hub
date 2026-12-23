@@ -8,10 +8,10 @@ import voluptuous as vol
 from homeassistant.auth.permissions.const import POLICY_CONTROL, POLICY_READ
 from homeassistant.components import frontend, websocket_api
 from homeassistant.helpers.storage import Store
-from .library import merge, empty, validate, visible
+from .library import merge, empty, validate, visible, with_people
 
 DOMAIN = "brewhub"
-VERSION = "0.1.3"
+VERSION = "0.1.5"
 
 
 async def async_setup_entry(hass, entry):
@@ -67,7 +67,7 @@ async def request(hass, runtime, user, msg):
                 and check(prefix + product, POLICY_CONTROL))
 
     current = data["machines"].get(entity, {"revision": "0", "data": empty()})
-    rows = {"recipes": [], **current["data"]}
+    rows = with_people({"recipes": [], **current["data"]})
     filtered = visible(rows, readable)
     def view_revision(version, view):
         if user.is_admin:

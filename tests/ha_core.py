@@ -48,6 +48,7 @@ async def run(path):
 
     original = await call(normal)
     rows = empty()
+    rows["people"] = ["Anna","Sławek"]
     rows["queue"].append(dict(name="Coffee", person="Anna", product="coffee", uid="aa",
                               volume=120, capacity=200, custom=False, values={}, created=1))
     first = await call(admin, revision="0", data=rows)
@@ -67,6 +68,7 @@ async def run(path):
     assert (await call(admin))["data"] == empty()
     cups = dict(empty(), hiddenPresets=["travel"], cups=[
         dict(name="Poranna", ml=275, icon="glass", hidden=True)])
+    cups["people"] = ["Anna","Sławek"]
     cups["recipes"] = [dict(rows["queue"][0], name="Cappuccino", symbol="☕", uid="bb")]
     await call(normal, revision=saved["revision"], data=cups)
     assert (await call(viewer))["data"] == cups

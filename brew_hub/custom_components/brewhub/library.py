@@ -7,17 +7,37 @@ FIELDS = {"strength", "temperature", "milk_s", "milk_foam_s", "water_ml", "bypas
 
 
 def empty():
-    return {key: [] for key in LISTS}
+    return {key: [] for key in (*LISTS, "people")}
 
 
 def number(n):
     return type(n) in (float, int) and 0 <= n <= 100000 and math.isfinite(n)
 
 
+def with_people(data):
+    """Preserve standalone profiles and import legacy drink labels."""
+    names = {}
+    for name in data.get("people", []):
+        names.setdefault(name.strip().lower(), name.strip())
+    for key in LISTS[:-1]:
+        for row in data.get(key, []):
+            name = row.get("person", "").strip()
+            if name:
+                names.setdefault(name.lower(), name)
+    if len(names) > 500:
+        raise ValueError
+    return {**data, "people": list(names.values())}
+
+
 def validate(data):
     if isinstance(data, dict) and "recipes" not in data:
         data = {**data, "recipes": []}
-    if not isinstance(data, dict) or (set(data) - {"hiddenPresets"}) != set(LISTS):
+    if not isinstance(data, dict) or (set(data) - {"hiddenPresets", "people"}) != set(LISTS):
+        raise ValueError
+    people = data.get("people", [])
+    if not isinstance(people, list) or len(people) > 500 or any(
+        not isinstance(name, str) or not name.strip() or len(name) > 80 for name in people
+    ):
         raise ValueError
     hidden = data.get("hiddenPresets", [])
     if (not isinstance(hidden, list) or len(hidden) > 105
@@ -64,17 +84,24 @@ def validate(data):
                 raise ValueError
             if type(row["created"]) != int or not 0 <= row["created"] <= 8640000000000000:
                 raise ValueError
-    return data
+    return with_people(data)
 
 
 def visible(data, allowed):
-    return {**data, **{key: [row for row in data[key] if allowed(row["product"])]
-                       for key in LISTS[:-1]}}
+    result = {**data, **{key: [row for row in data[key] if allowed(row["product"])]
+                         for key in LISTS[:-1]}}
+    # Do not expose names associated only with inaccessible products.
+    hidden = {r.get("person", "").strip().lower() for k in LISTS[:-1]
+              for r in data[k] if not allowed(r["product"])}
+    result["people"] = [name for name in data.get("people", []) if name.lower() not in hidden]
+    return with_people(result)
 
 
 def merge(rows, filtered, updated, control):
     """Keep inaccessible entries in place. Check only affected products."""
     result = dict(updated)
+    private = [name for name in rows.get("people", []) if name not in filtered["people"]]
+    result["people"] = [*updated.get("people", []), *private]
     for key in LISTS[:-1]:
         old = {r["uid"]: r for r in filtered[key]}
         new = {r["uid"]: r for r in updated[key]}

@@ -1,3 +1,9 @@
+## 0.1.5
+
+- Create, rename and remove shared people profiles independently of drinks.
+- Assign favorites directly from Jura drinks or saved recipes.
+- Preserve existing names on upgrade and in backups. Restart HA Core after updating.
+
 ## 0.1.4
 
 - Fit drinks to the full cup capacity with no reserved margin.

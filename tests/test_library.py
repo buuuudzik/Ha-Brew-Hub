@@ -9,6 +9,21 @@ spec.loader.exec_module(lib)
 
 
 class Library(unittest.TestCase):
+    def test_people(self):
+        data = lib.empty()
+        data.pop("people")
+        data["favorites"] = [dict(name="Coffee", person="Anne", product="coffee", uid="aa",
+                                  volume=120, capacity=200, custom=False, values={}, created=1)]
+        saved = lib.validate(data)
+        self.assertEqual(saved["people"], ["Anne"])
+        self.assertEqual(lib.visible(saved, lambda _: False)["people"], [])
+        saved["people"].extend([" anne ", "Sławek"])
+        saved["favorites"] = []
+        self.assertEqual(lib.validate(saved)["people"], ["Anne", "Sławek"])
+        for bad in ["name", [""], [123], ["a"*81]]:
+            with self.assertRaises(ValueError):
+                lib.validate({**saved,"people":bad})
+
     def test_cups(self):
         data = lib.empty()
         cup = {"name":"Latte", "ml":320, "icon":"latte"}

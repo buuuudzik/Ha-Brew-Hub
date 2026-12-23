@@ -10,7 +10,7 @@ Zainstaluj i uruchom BrewHub. Uruchom ponownie Home Assistant Core, a potem otw�
 
 ![BrewHub](screenshots/panel.png)
 
-W zakładce **Moje szklanki** włącz **Ukryj**, aby wyłączyć podpowiadanie naczynia na wszystkich urządzeniach. Wyłącz przełącznik, aby je przywrócić. Własne kubki, zdjęcia i przepisy pozostają zapisane. Po aktualizacji do 0.1.3 uruchom ponownie HA Core i odśwież przeglądarkę.
+W zakładce **Moje szklanki** włącz **Ukryj**, aby wyłączyć podpowiadanie naczynia na wszystkich urządzeniach. Wyłącz przełącznik, aby je przywrócić. Własne kubki, zdjęcia i przepisy pozostają zapisane. Po aktualizacji do 0.1.5 uruchom ponownie HA Core i odśwież przeglądarkę.
 
 ![80–400 ml](screenshots/cups.png)
 
@@ -20,17 +20,17 @@ Wybierz napój bazowy i kliknij **Dostosuj ten napój**. Ustaw parametry obsług
 
 ![BrewHub](screenshots/recipes.png)
 
+## Osoby
+
+Wybierz **Nowa osoba**, wpisz imię i kliknij **Zapisz**. Profil może pozostać pusty. W profilu wybierz **Dodaj do ulubionych**, aby przypisać napój Jury lub własny przepis. Usunięcie ostatniej kawy nie usuwa osoby. Zmiana imienia aktualizuje powiązane wpisy. Usunięcie osoby pozostawia napoje bez przypisanego imienia.
+
+![Osoby](screenshots/favorite-picker.png)
+
 ## Demo
 
 Wybierz Demo, aby wypróbować panel bez parzenia. Wpisz imię przed dodaniem napoju do ulubionych. Wyszukiwarka filtruje listy po imieniu. Dotknij aparatu, aby dodać zdjęcie. W sekcji Moje szklanki zapisz kubek z nazwą, pojemnością w ml i zdjęciem. Przy napoju wybierz kubek lub wpisz ml i ustaw moc. Oryginał w ulubionych pozostanie bez zmian.
 
 <img src="screenshots/demo.png" width="300" alt="Jura"> <img src="screenshots/quick.png" width="300" alt="Cappuccino">
-
-## Osoby
-
-Wybierz osobę, aby zobaczyć jej ulubione, kolejkę i historię. Przycisk **Wybierz napój** przenosi imię do formularza. Aby dodać osobę, wybierz **Nowa osoba**, wpisz imię i zapisz pierwszy napój. Lista powstaje z imion przy napojach. Po usunięciu ostatniego wpisu z danym imieniem osoba znika z listy.
-
-![Osoby](screenshots/people.png)
 
 ## Karty dashboardu
 

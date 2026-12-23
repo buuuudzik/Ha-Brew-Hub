@@ -10,7 +10,7 @@ Instale e inicie o BrewHub. Reinicie o Home Assistant Core, abra o BrewHub como 
 
 ![BrewHub](screenshots/panel.png)
 
-Em **As minhas chávenas**, ative **Ocultar** para excluir uma chávena das sugestões em todos os dispositivos. Desative para a recuperar. Reinicie o HA Core após atualizar para 0.1.3.
+Em **As minhas chávenas**, ative **Ocultar** para excluir uma chávena das sugestões em todos os dispositivos. Desative para a recuperar. Reinicie o HA Core após atualizar para 0.1.5.
 
 ![80–400 ml](screenshots/cups.png)
 
@@ -19,6 +19,12 @@ Em **As minhas chávenas**, ative **Ocultar** para excluir uma chávena das suge
 Escolha uma bebida, personalize e guarde com nome, ícone ou foto. Pode pesquisar e copiar receitas. O BrewHub reduz a dose se possível e pede confirmação antes de aumentar.
 
 ![BrewHub](screenshots/recipes.png)
+
+## Pessoas
+
+Guarde um nome em **Nova pessoa**. Adicione bebidas Jura ou receitas aos favoritos da pessoa. O perfil mantém-se mesmo sem bebidas.
+
+![Pessoas](screenshots/favorite-picker.png)
 
 ## Demo
 
