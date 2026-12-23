@@ -1,0 +1,88 @@
+"""Validate shared snapshots before committing them to HA storage."""
+import math
+import re
+
+LISTS = ("queue", "favorites", "history", "cups")
+FIELDS = {"strength", "temperature", "milk_s", "milk_foam_s", "water_ml", "bypass_ml", "grinder_ratio"}
+
+
+def empty():
+    return {key: [] for key in LISTS}
+
+
+def number(n):
+    return type(n) in (float, int) and 0 <= n <= 100000 and math.isfinite(n)
+
+
+def validate(data):
+    if not isinstance(data, dict) or set(data) != set(LISTS):
+        raise ValueError
+    for key, rows in data.items():
+        seen = set()
+        if not isinstance(rows, list) or len(rows) > 100:
+            raise ValueError
+        for row in rows:
+            if not isinstance(row, dict):
+                raise ValueError
+            name, photo = row.get("name"), row.get("photo", "")
+            if not isinstance(name, str) or not name.strip() or len(name) > 100:
+                raise ValueError
+            if not isinstance(photo, str) or len(photo) > 24000 or (
+                photo and not re.fullmatch(r"data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+=*", photo)
+            ):
+                raise ValueError
+            if key == "cups":
+                if (set(row) - {"name", "photo", "ml", "icon"} or len(name) > 40
+                        or type(row.get("ml")) != int or not 1 <= row["ml"] <= 10000
+                        or row.get("icon") not in ("espresso","mug","glass","latte","travel")):
+                    raise ValueError
+                continue
+            if set(row) - {"name","photo","uid","product","values","volume","capacity","created","custom","person"}:
+                raise ValueError
+            if not isinstance(row.get("person",""), str) or len(row.get("person","")) > 80:
+                raise ValueError
+            if not re.fullmatch("[a-z0-9_]{1,100}", row["product"]) or not re.fullmatch("[a-z0-9-]{1,64}", row["uid"]):
+                raise ValueError
+            if row["uid"] in seen or type(row["custom"]) != bool:
+                raise ValueError
+            seen.add(row["uid"])
+            if not isinstance(row["values"],dict) or set(row["values"]) - FIELDS or not all(map(number,row["values"].values())):
+                raise ValueError
+            if not number(row["capacity"]) or (row["volume"] is not None and not number(row["volume"])):
+                raise ValueError
+            if type(row["created"]) != int or not 0 <= row["created"] <= 8640000000000000:
+                raise ValueError
+    return data
+
+
+def visible(data, allowed):
+    return {key: [row for row in rows if key == "cups" or allowed(row["product"])]
+            for key, rows in data.items()}
+
+
+def merge(rows, filtered, updated, control):
+    """Keep inaccessible entries in place. Check only affected products."""
+    result = {"cups": updated["cups"]}
+    for key in LISTS[:-1]:
+        old = {r["uid"]: r for r in filtered[key]}
+        new = {r["uid"]: r for r in updated[key]}
+        for uid in old.keys() | new.keys():
+            if old.get(uid) != new.get(uid):
+                for group in (old,new):
+                    if uid in group and not control(group[uid]["product"]):
+                        raise PermissionError
+        before = [uid for uid in old if uid in new]
+        after = [uid for uid in new if uid in old]
+        for a,b in zip(before, after):
+            if a != b and not (control(old[a]["product"]) and control(old[b]["product"])):
+                raise PermissionError
+        pending = iter(updated[key])
+        merged = []
+        for row in rows[key]:
+            if row["uid"] not in old:
+                merged.append(row)
+            elif item := next(pending, None):
+                merged.append(item)
+        merged.extend(pending)
+        result[key] = merged
+    return validate(result)

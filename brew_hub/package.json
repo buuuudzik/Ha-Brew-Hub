@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/card.mjs --bundle --format=esm --outfile=web/card.js --minify",
+    "test": "node --test ../tests/*.test.mjs && python3 -m unittest discover ../tests"
+  },
+  "dependencies": {
+    "lit": "3.3.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.2"
+  }
+}

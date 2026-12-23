@@ -1,0 +1,572 @@
+import {adjust,orderKey,matches} from './quick.mjs'
+import {thumbnail} from './photo.mjs'
+import {extra} from './extra.mjs'
+import {validCup} from './shared/jura-cups.mjs'
+import {levels as steps,estimate,glass,glassStyles} from './shared/jura-glass.mjs'
+import {recipeParams,recipeData,controls,cup,recipeStyles} from './shared/jura-recipes.mjs'
+import {juraArt,machineStyles} from './shared/jura-art.mjs'
+import {LitElement, html, css} from 'lit'
+import {languages,resolveLanguage, translate} from './locale.mjs'
+
+const levels = {filter_change:'filter', cleaning:'cleaning', descale:'descaling'}
+const service = {...levels, cappu_clean:'cappuccino_clean', cappu_rinse:'cappuccino_rinse', coffee_rinse:'coffee_rinse'}
+const valid = value => value != null && !['','unknown','unavailable'].includes(value)
+const list = value => Array.isArray(value) ? value : typeof value==='string' ? value.split(/,\s*/) : []
+
+export function juraState(states, entity) {
+  const {state,attributes:a={}} = states?.[entity] ?? {}
+  if (!valid(state) || a.last_poll_success===false) return {mode:'offline',alerts:[]}
+  const prefix=entity.slice(0,-6)
+  const read=key=>states[prefix+key]?.state
+  const number=(key,fallback)=>{
+    const value=read(key) ?? fallback
+    return valid(value) && Number.isFinite(+value) ? +value : null
+  }
+  const alerts=new Set([...list(a.blocking_alerts),a.brew_blocker,...list(a.active_alerts)])
+  if (state.endsWith('_alert')) alerts.add(state)
+  const blocked=a.brew_blocker
+  const ready=a.brew_ready ?? (state==='coffee_ready' || alerts.has('coffee_ready'))
+  const mode=a.brewing ? 'busy' : ready && !blocked ? 'ready' : 'blocked'
+  if (mode==='blocked' && ![...alerts].some(x=>x && x!=='coffee_ready')) alerts.add(state)
+  return {
+    mode, alerts:[...alerts].filter(x=>typeof x==='string' && x && x!=='coffee_ready' && x!=='brewing'),
+    model:valid(read('machine_type')) ? read('machine_type') : 'Z10',
+    progress:a.brewing && valid(read('brew_progress')) ? read('brew_progress') : null,
+    total:number('brew_total'),
+    levels:Object.entries(levels).map(([key,id])=>[key,number(id+'_level',a.percents?.[key])]),
+    cycles:Object.entries(service).map(([key,id])=>[key,number(id+'_cycles',a.counters?.[key])]).filter(([,n])=>n!==null)
+  }
+}
+
+// A never-pressed HA button has state "unknown" and is still usable.
+export function drinks(hass,entity) {
+  const states=hass?.states ?? {}
+  const a=states[entity]?.attributes ?? {}
+  const prefix='button.'+entity.slice(7,-6)+'brew_'
+  const device=hass?.entities?.[entity]?.device_id
+  const blocked=list(a.blocked_products).map(x=>String(x).toLowerCase())
+  const ready=juraState(states,entity).mode==='ready' && a.brew_ready===true
+  const result=[]
+  for (const id of Object.keys(states)) {
+    if (!id.startsWith(prefix)) continue
+    const entry=hass.entities?.[id]
+    if (device && entry?.device_id && device!==entry.device_id) continue
+    if (entry?.platform && entry.platform!=='jura') continue
+    const product=id.slice(prefix.length)
+    if (!product || product==='product') continue
+    const key='component.jura.entity.select.brew_product.state.'+product
+    const label=hass.localize?.(key)
+    const name=label && label!==key ? label :
+      product.split('_').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ')
+    result.push({id,name,product,enabled:ready && !blocked.includes(product) && states[id].state!=='unavailable'})
+  }
+  return result.sort((a,b)=>a.name.localeCompare(b.name))
+}
+
+export function brewStats(hass,entity) {
+  const prefix=entity.slice(0,-6)+'brew_'
+  const device=hass?.entities?.[entity]?.device_id
+  const rows=[]
+  for(const [id,sensor] of Object.entries(hass?.states ?? {})){
+    if(!id.startsWith(prefix)) continue
+    const product=id.slice(prefix.length)
+    const entry=hass.entities?.[id]
+    if(!product || ['total','progress'].includes(product) || (device && entry?.device_id && entry.device_id!==device)) continue
+    if(entry?.platform && entry.platform!=='jura') continue
+    const a=sensor.attributes ?? {}
+    if(a.unit_of_measurement!=='brews' && a.state_class!=='total_increasing') continue
+    const count=Number(sensor.state)
+    if(!valid(sensor.state) || !Number.isSafeInteger(count) || count<0) continue
+    const key='component.jura.entity.select.brew_product.state.'+product
+    const label=hass.localize?.(key)
+    const name=label && label!==key ? label : product.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase())
+    rows.push({product,name,count})
+  }
+  return rows.sort((a,b)=>b.count-a.count || a.name.localeCompare(b.name))
+}
+
+// EF545 exposes some twin drinks without volume parameters of their own.
+const singles=new Map([
+  ['2_espresso','espresso'],['2_espressos','espresso'],['2_espressi','espresso'],
+  ['2_coffee','coffee'],['2_coffees','coffee'],['2_cafe_barista','cafe_barista'],
+  ['2_barista_lungo','barista_lungo']
+])
+export function defaultVolume(profile,config,product) {
+  const params=recipeParams(profile,config.entity,product)
+  const own=estimate(params,{},0,config)
+  if(own) return own.total
+  const base=singles.get(product)
+  if(!base) return null
+  const single=estimate(recipeParams(profile,config.entity,base),{},0,config)
+  return single ? 2*single.total : null
+}
+
+const emptyLists=()=>({cups:[],queue:[],history:[],favorites:[]})
+export class JuraZ10 extends LitElement {
+  static properties={busy:{state:true},readonly:{state:true},language:{state:true},query:{state:true},person:{state:true},drafts:{state:true},adminOnly:{state:true},capacity:{state:true},profile:{state:true},values:{state:true},custom:{state:true},hass:{attribute:false},config:{state:true},selected:{state:true},pending:{state:true},notice:{state:true},lists:{state:true},storageError:{state:true}}
+  static getStubConfig(hass){
+    return {entity:Object.keys(hass.states).find(id=>/^sensor\..+_status$/.test(id) &&
+      (hass.entities?.[id]?.platform==='jura' || hass.states[id].attributes?.brew_ready!=null)) || 'sensor.jura_status'}
+  }
+  setConfig(config) {
+    if (!/^sensor\.[a-z0-9_]+_status$/.test(config.entity)) throw new Error('Expected sensor.*_status')
+    this.selected=''
+    this.notice=''
+    for(const key of ['cup_ml','milk_ml_per_s','foam_ml_per_s']) {
+      if(config[key]!=null && (!Number.isFinite(config[key]) || config[key]<=0)) throw new Error(key)
+    }
+    if(config.cups!==undefined && (!Array.isArray(config.cups) || !config.cups.every(validCup))) throw Error('Invalid cups')
+    this.capacity=config.cup_ml ?? 0
+    this.config=config
+    this.values={}
+    this.custom=false
+    this.profile=null
+    this.source=null
+    this.lists=emptyLists()
+    this.generation={}
+    this.revision=undefined
+    this.drafts={}
+    this.query=''
+    this.person=''
+    try{this.language=localStorage.getItem('brewhub.lang')}catch{}
+    this.storageError=false
+  }
+  connectedCallback(){
+    super.connectedCallback()
+    this.timer=setInterval(()=>this.sync(),3000)
+    this.sync()
+  }
+  disconnectedCallback(){
+    clearInterval(this.timer)
+    clearTimeout(this.flash)
+    clearTimeout(this.noticeTimer)
+    super.disconnectedCallback()
+  }
+  rpc(args){
+    return this.hass.callWS({type:'brewhub/library',entity:this.config.entity,revision:this.revision,...args})
+  }
+  async sync(){
+    if(!this.hass?.callWS || !this.config || this.pending || this.syncing) return
+    const generation=this.generation, revision=this.revision
+    this.syncing=true
+    try{
+      const response=await this.rpc({})
+      if(generation!==this.generation || this.pending || revision!==this.revision) return
+      if(response.version!=='0.1.0') throw {code:'unknown_command'}
+      if(response.data) this.lists=response.data
+      this.revision=response.revision
+      this.adminOnly=response.admin
+      this.busy=response.busy
+      this.readonly=response.readonly
+      this.storageError=''
+    }catch(e){
+      if(generation!==this.generation) return
+      this.storageError=e.code==='denied'?'denied':e.code==='unknown_command'?'setup':'offlineSync'
+      this.lists=emptyLists()
+      this.revision=undefined
+    }finally{this.syncing=false}
+  }
+  async saveLists(data,extra={},revision=this.revision){
+    if(revision==null || this.readonly){this.notice='denied';return false}
+    const generation=this.generation
+    this.pending=true
+    try{
+      const result=await this.rpc({revision,data,...extra})
+      if(this.generation!==generation) return false
+      if(result.conflict){this.notice='conflict';return false}
+      this.lists=result.data
+      this.revision=result.revision
+      if(extra.admin!=null) this.adminOnly=extra.admin
+      this.notice=''
+      return true
+    }catch(e){this.notice=e.code==='denied'?'denied':'failed';return false}
+    finally{this.pending=false;this.sync()}
+  }
+  async picture(list,order,file){
+    const revision=this.revision
+    try{
+      const photo=file?await thumbnail(file):''
+      await this.saveLists({...this.lists,[list]:this.lists[list].map(o=>o.uid===order.uid?{...o,photo}:o)}, {}, revision)
+    }catch{this.notice='photoError'}
+  }
+  quick(order,list,t){
+    const params=recipeParams(this.profile,this.config.entity,order.product)
+    const strength=params.find(p=>p.field==='strength')
+    const draft=this.drafts[order.uid] || {}
+    const change=fields=>{this.drafts={...this.drafts,[order.uid]:fields?{...draft,...fields}:{}}}
+    const cups=[...this.lists.cups,...(this.config.cups || [])]
+    const value=draft.strength ?? order.values.strength ?? strength?.default
+    let preview
+    try{preview=adjust(order,params,this.config,draft)}catch{}
+    return html`<div class="quick">
+      ${strength?html`<label>${t('strength')} <select @change=${e=>change({strength:+e.target.value})}>
+        ${steps(strength).map(n=>html`<option .selected=${value===n} value=${n}>${n}</option>`)}
+      </select></label>`:''}
+      ${estimate(params,order.values,0,this.config)?html`
+        <label>${t('fit')} <input type="number" placeholder="ml" min="1" max="10000" .value=${String(draft.ml || '')}
+          @input=${e=>change({ml:e.target.valueAsNumber || 0})}></label>
+        ${cups.map(c=>html`<button class="mini" aria-pressed=${String(c.ml===draft.ml)} @click=${()=>change({ml:c.ml})}>
+          ${c.photo?html`<img src=${c.photo} alt="">`:'☕'} ${c.name} · ${c.ml} ml</button>`)}`:''}
+      ${draft.ml || draft.strength!=null?html`<button class="mini" @click=${()=>change(null)}>↺ ${t('reset')}</button>
+        <strong>${preview?(preview.volume==null?'':'≈ '+preview.volume+' ml'):t('small')}</strong>`:''}
+    </div>`
+  }
+  async restore(file,t){
+    if(!file || !confirm(t('restore')+'?')) return
+    const revision=this.revision
+    try{
+      const data=JSON.parse(await file.text())
+      await this.saveLists(data,{},revision)
+    }catch{this.notice='failed'}
+  }
+  settings(t){
+    return html`<details><summary>⚙ ${t('settings')}</summary>
+      <select aria-label="Language" @change=${e=>{this.language=e.target.value;localStorage.setItem('brewhub.lang',this.language)}}>
+        <option value="">Home Assistant</option>
+        ${Object.entries(languages).map(([code,name])=>html`<option value=${code} .selected=${this.language===code}>${name}</option>`)}
+      </select>
+      ${this.hass?.user?.is_admin && this.revision?html`
+        <p><label><input type="checkbox" .checked=${!!this.adminOnly} @change=${e=>{
+          const admin=e.target.checked;e.target.checked=!admin;this.saveLists(this.lists,{admin})
+        }}> ${t('admin')}</label></p>
+        <button @click=${()=>{
+          const a=document.createElement('a')
+          a.href=URL.createObjectURL(new Blob([JSON.stringify(this.lists)],{type:'application/json'}))
+          a.download='BrewHub-'+this.config.entity+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+        }}>↓ ${t('backup')}</button>
+        <label class="drop" @dragover=${e=>e.preventDefault()} @drop=${e=>{e.preventDefault();this.restore(e.dataTransfer.files[0],t)}}>
+          ↑ ${t('restore')} <input type="file" accept=".json" @change=${e=>this.restore(e.target.files[0],t)}></label>`:''}
+      <pre>type: custom:brewhub-card
+entity: ${this.config.entity}
+
+type: custom:brewhub-list
+entity: ${this.config.entity}
+list: favorites</pre>
+    </details>`
+  }
+  snapshot(drink){
+    const params=recipeParams(this.profile,this.config.entity,drink.product)
+    const custom=!!this.custom
+    if(custom && !params.length) throw Error('Recipe unavailable')
+    const {entity_id,product,...values}=custom ? recipeData(this.config.entity,{...drink,params},this.values) : {}
+    const volume=custom ? estimate(params,values,this.capacity,this.config)?.total ?? null : defaultVolume(this.profile,this.config,drink.product)
+    return {person:this.person.trim(),uid:Date.now().toString(36)+Math.random().toString(36).slice(2),product:drink.product,name:drink.name,custom,values,volume,capacity:this.capacity || 0}
+  }
+  async addOrder(list,order){
+    const copy={...order,uid:Date.now().toString(36)+Math.random().toString(36).slice(2),created:Date.now()}
+    const current=this.lists[list]
+    if(list==='favorites' && current.some(item=>orderKey(item)===orderKey(copy))){this.notice='duplicate';return false}
+    if(list!=='history' && current.length>=100){this.notice='listFull';return false}
+    const next=list==='queue' ? [...current,copy] : [copy,...current]
+    return this.saveLists({...this.lists,[list]:next.slice(0,100)})
+  }
+  removeOrder(list,uid){
+    this.saveLists({...this.lists,[list]:this.lists[list].filter(order=>order.uid!==uid)})
+  }
+  moveOrder(uid,offset){
+    const queue=[...this.lists.queue],index=queue.findIndex(order=>order.uid===uid),target=index+offset
+    if(index<0 || target<0 || target>=queue.length) return
+    ;[queue[index],queue[target]]=[queue[target],queue[index]]
+    this.saveLists({...this.lists,queue})
+  }
+  async brewOrder(order,t,queued=false){
+    const drink=drinks(this.hass,this.config.entity).find(item=>item.product===order.product)
+    if(!drink?.enabled) return
+    await this.brew(drink.id,t,order,queued)
+  }
+  updated(){
+    if(this.notice && this.notice!==this.lastNotice){
+      clearTimeout(this.flash)
+      this.flash=setTimeout(()=>{this.notice=''},5500)
+    }
+    this.lastNotice=this.notice
+    if(!this.hass?.callWS || !this.config) return
+    const source=this.hass.connection ?? this.hass.callWS
+    if(this.source===source) return
+    this.source=source
+    this.sync()
+    this.profile=null
+    this.custom=false
+    this.values={}
+    const entity=this.config.entity
+    this.hass.callWS({type:'jura/machines'}).then(result=>{
+      if(this.source===source && this.config.entity===entity) {
+        const machine=result?.machines?.find(m=>m.entities?.status===entity)
+        if(machine) this.profile={machines:[machine]}
+      }
+    }).catch(()=>{ /* Keep the saved-recipe buttons on older integrations. */ })
+  }
+  getCardSize(){return 10}
+  async brew(id,t,order=null,queued=false) {
+    if (this.pending || this.readonly || !this.revision || !this.hass?.callService) return
+    const current=()=>drinks(this.hass,this.config.entity).find(d=>d.id===id && d.enabled)
+    const drink=current()
+    if(!drink) return
+    let prepared
+    try {prepared=order ?? this.snapshot(drink)} catch {this.notice='failed';return}
+    const params=recipeParams(this.profile,this.config.entity,drink.product)
+    const custom=order?.custom ?? this.custom
+    const values=order?.values ?? this.values
+    const capacity=order?.capacity ?? this.capacity
+    const model=custom ? estimate(params,values,capacity,this.config) : null
+    const total=custom ? model?.total : defaultVolume(this.profile,this.config,drink.product)
+    const warning=capacity && total>capacity ?
+      t('overflow')+' ≈ '+(total-capacity)+' ml. ' : ''
+    if (!window.confirm(warning+t('confirm')+' '+drink.name+(prepared.person?' · '+prepared.person:'')+(total?' · ≈ '+total+' ml':'')+(values.strength!=null?' · '+t('strength')+' '+values.strength:'')+'?') || !current()) return
+    clearTimeout(this.noticeTimer)
+    this.pending=true
+    this.notice=''
+    let lease,sent=false
+    const generation=this.generation
+    try {
+      const result=await this.rpc({reserve:drink.product})
+      if(!result.lease){this.notice='conflict';return}
+      lease=result.lease
+      if(this.generation!==generation || !current()) return
+      if(custom) {
+        if(!params.length) throw Error('Recipe unavailable')
+        const payload=recipeData(this.config.entity,{...drink,params},values)
+        await this.hass.callService('jura','brew',payload)
+      } else {
+        await this.hass.callService('button','press',{entity_id:id})
+      }
+      sent=true
+      if(this.generation!==generation) return
+      const copy={...prepared,created:Date.now(),uid:Date.now().toString(36)+Math.random().toString(36).slice(2)}
+      const queue=this.lists.queue.filter(o=>!queued || o.uid!==prepared.uid)
+      const data={...this.lists,queue,history:[copy,...this.lists.history].slice(0,100)}
+      if(!await this.saveLists(data,{release:lease})){this.notice='unsaved';return}
+      lease=null
+      this.notice='sent'
+      clearTimeout(this.noticeTimer)
+      this.noticeTimer=setTimeout(()=>{if (this.notice==='sent') this.notice=''},3000)
+      this.selected=''
+      this.values={}
+      this.custom=false
+      return true
+    } catch(e) {
+      this.notice=sent?'unsaved':e.code==='denied'?'denied':'failed'
+    } finally {
+      if(lease && this.generation===generation) await this.rpc({release:lease}).catch(()=>{})
+      this.pending=false
+    }
+  }
+  render(){
+    if (!this.config) return
+    const lang=this.language || resolveLanguage(this.hass?.locale?.language || this.hass?.language)
+    const t=key=>extra(key,lang) ?? translate('jura_'+(key==='energy_safe'?'energy_save':key),lang)
+    if(this.storageError==='denied') return html`<ha-card role="alert">${t('denied')}</ha-card>`
+    const data=juraState(this.hass?.states,this.config.entity)
+    const choices=drinks(this.hass,this.config.entity)
+    const stats=brewStats(this.hass,this.config.entity)
+    const chosen=choices.find(d=>d.id===this.selected)
+    if(chosen) chosen.params=recipeParams(this.profile,this.config.entity,chosen.product)
+    const model=this.custom && chosen ? estimate(chosen.params,this.values,this.capacity,this.config) : null
+    const preview=chosen && !this.custom ? defaultVolume(this.profile,this.config,chosen.product) : null
+    const lists=this.lists ?? emptyLists(),next=lists.queue[0]
+    const available=order=>choices.some(item=>item.product===order.product && item.enabled)
+    const volume=order=>html`<span class="order-volume">${cup(order.product)}${order.volume==null?'—':`≈ ${order.volume} ml`}</span>`
+    const add=(list,order)=>{try {return this.addOrder(list,order)} catch {this.notice='failed';return false}}
+    const listRows=(list,items)=>items.length ? items.map((order,index)=>{
+      if(!matches(order,this.query)) return ''
+      const params=recipeParams(this.profile,this.config.entity,order.product)
+      let ready
+      try{ready=adjust(order,params,this.config,this.drafts[order.uid])}catch{}
+      const who=()=>prompt(t('person'),order.person || '')
+      return html`<div class="order-row">
+      <div class="line">
+        <label class="picture" ?inert=${this.readonly} title=${t('photo')}>
+          ${order.photo?html`<img src=${order.photo} alt=${order.name}>`:'📷'}
+          <input type="file" aria-label=${t('photo')} accept="image/*" @change=${e=>{
+            if(e.target.files[0]) this.picture(list,order,e.target.files[0]);e.target.value=''
+          }}>
+        </label>
+        <div class="order-info"><strong>${order.name}</strong>${volume(order)}
+          <small>${t(order.custom?'customRecipe':'savedRecipe')}</small>
+          ${list==='history'?html`<small>${new Date(order.created).toLocaleString(lang)}</small>`:''}
+        </div>
+        <button class="mini" ?disabled=${this.readonly} @click=${()=>{
+          const person=who()
+          if(person==null || person.length>80) return
+          this.saveLists({...lists,[list]:items.map(o=>o===order?{...o,person:person.trim()}:o)})
+        }}>♙ ${order.person || t('person')} ✎</button>
+      </div>
+      ${this.readonly?'':this.quick(order,list,t)}
+      <div class="order-actions" ?hidden=${this.readonly}>
+        ${order.photo?html`<button class="mini" @click=${()=>this.picture(list,order,null)}>📷 ×</button>`:''}
+        ${list==='queue'?html`
+          <button class="mini" title=${t('moveUp')} ?disabled=${!index} @click=${()=>this.moveOrder(order.uid,-1)}>↑</button>
+          <button class="mini" title=${t('moveDown')} ?disabled=${index===items.length-1} @click=${()=>this.moveOrder(order.uid,1)}>↓</button>`:
+          html`<button class="mini" title=${t('queueAdd')} ?disabled=${!ready} @click=${()=>add('queue',ready)}>＋ ☰</button>`}
+        ${list!=='favorites'?html`<button class="mini" title=${t('addFavorite')} ?disabled=${!ready} @click=${()=>add('favorites',ready)}>♡</button>`:''}
+        <button class="mini" title=${t('remove')} @click=${()=>this.removeOrder(list,order.uid)}>×</button>
+        <button ?disabled=${!ready || !available(order) || this.pending || this.busy || this.readonly} @click=${()=>this.brewOrder(ready,t,list==='queue')}>☕ ${t('brew')}</button>
+      </div></div>`
+    }):html`<p class="empty-list">${t('emptyList')}</p>`
+    const compact=this.localName==='brewhub-list'
+    const show=key=>!compact || !this.config.list || this.config.list===key
+    return html`<ha-card>
+      ${this.storageError?html`<p role="alert">${t(this.storageError)}</p>`:''}
+      ${this.readonly?html`<p role="alert">${t('denied')}</p>`:''}
+      <div class="feedback" role="status">${this.notice?t(this.notice):''}</div>
+      <div ?inert=${!this.revision || this.pending || this.busy}>
+      <header>
+        <div><strong>${this.config.title || 'Jura '+(data.model ?? 'Z10')}</strong>
+          <div class=${data.mode} role="status">● ${t(data.mode)} ${data.progress}</div>
+        </div>
+        ${data.total!=null ? html`<aside><strong>${data.total.toLocaleString(lang)}</strong>${t('total')}</aside>` : ''}
+      </header>
+      <div ?hidden=${compact}>${juraArt(data.mode,data.progress)}
+      ${next && !this.readonly && !this.drafts[next.uid]?.ml && this.drafts[next.uid]?.strength==null ? html`<div class="next-order"><div><small>${t('nextDrink')}</small><strong>${next.name} ${next.person?'· '+next.person:''}</strong>${volume(next)}<small>${t(next.custom?'customRecipe':'savedRecipe')}</small></div>
+        <button ?disabled=${!available(next) || this.pending || !this.hass?.callService} @click=${()=>this.brewOrder(next,t,true)}><ha-icon icon="mdi:coffee"></ha-icon>${t('brewNext')}</button></div>`:''}
+      ${choices.length && !this.readonly ? html`
+        <div class="drinks" role="group" aria-label=${t('drink')}>
+          ${choices.map(d=>html`<button aria-pressed=${String(d===chosen)} ?disabled=${this.pending}
+            @click=${()=>{
+              if(d===chosen) return
+              this.selected=d.id
+              this.notice=''
+              this.custom=false
+              this.values={}
+            }}>${cup(d.product)}${d.name}</button>`)}
+        </div>
+        ${chosen && !this.custom ? html`<div class="preview" role="status">
+          <div class="row">${chosen.name}<b>${preview==null?'—':'≈ '+preview+' ml'}</b></div>
+          <small>${preview==null?t('noVolume'):t('defaults')}</small>
+          ${preview!=null && this.capacity ? html`<div class=${preview>this.capacity?'warn':''}>
+            ${preview>this.capacity?t('overflow'):t('room')} ≈ ${Math.abs(preview-this.capacity)} ml</div>`:''}
+        </div>` : ''}
+        ${chosen?.params.length ? html`
+          <label class="recipe"><input type="checkbox" .checked=${this.custom} ?disabled=${this.pending}
+            @change=${e=>{this.custom=e.target.checked;this.notice=''}}>${t('custom')}</label>
+          ${this.custom ? controls(chosen,this.values,t,this.hass,(field,value)=>{
+            this.values={...this.values,[field]:value}
+          }) : ''}
+
+        ` : ''}
+        <details class="cups" .open=${!!model}><summary>${t('cups')}${this.capacity?' · '+this.capacity+' ml':''}</summary>
+          <brewhub-jura-cups .saved=${lists.cups} .revision=${this.revision} .save=${(cups,revision)=>this.saveLists({...lists,cups},{},revision)} .presets=${this.config.cups ?? []}
+            .capacity=${this.capacity} .t=${t} @resize-cup=${e=>{this.capacity=e.detail}}></brewhub-jura-cups>
+          ${!model ? html`<small>${t('fitHint')}</small>`:''}
+        </details>
+        ${glass(model,this.capacity,t,n=>{this.capacity=n || 0},fit=>{this.values={...this.values,...fit}})}
+        <label>♙ ${t('person')} <input maxlength="80" list="people" .value=${this.person} @input=${e=>{this.person=e.target.value}}></label>
+        <div class="row brew-actions"><span>${chosen?.name ?? t('drink')}
+          ${chosen && !chosen.enabled ? ' · '+t('blocked') : ''}</span>
+          <button class="start" ?disabled=${!chosen?.enabled || this.pending || !this.hass?.callService}
+            @click=${()=>this.brew(chosen.id,t)}><ha-icon icon="mdi:coffee"></ha-icon> ${t('brew')}</button>
+          <button ?disabled=${!chosen || this.pending} @click=${async()=>{try {if(await add('queue',this.snapshot(chosen))) this.notice='queued'} catch {this.notice='failed'}}}><ha-icon icon="mdi:playlist-plus"></ha-icon>${t('queueAdd')}</button>
+          <button ?disabled=${!chosen} @click=${()=>{try{add('favorites',this.snapshot(chosen))}catch{this.notice='failed'}}}>♡ ${t('addFavorite')}</button>
+        </div>` : this.readonly?'':html`<small>${t('missing')}</small>`}
+      </div>
+      <div class="order-lists">
+        <datalist id="people">${[...new Set([...lists.favorites,...lists.queue,...lists.history].map(o=>o.person).filter(Boolean))].map(name=>html`<option value=${name}></option>`)}</datalist>
+        <input type="search" list="people" placeholder=${t('search')} .value=${this.query} @input=${e=>{this.query=e.target.value}}>
+        ${['queue','favorites','history'].filter(show).map((key,i)=>html`
+          <details .open=${compact || !!this.query.trim()}><summary>${({queue:'☰',favorites:'♡',history:'↶'})[key]} ${t(key)} (${lists[key].filter(o=>matches(o,this.query)).length})</summary>
+          ${key==='history'?html`<small>${t('historyHint')}</small>`:''}${listRows(key,lists[key])}</details>`)}
+      </div></div>
+      <div ?hidden=${compact}>
+      ${choices.length && !choices.some(d=>/cold_?brew/.test(d.product)) ? html`
+        <details><summary>❄ Cold Brew</summary><p>${t('coldHint')}</p></details>`:''}
+
+      ${data.alerts.length ? html`<section>${data.alerts.map(key=>html`<div>
+        <ha-icon icon="mdi:alert-circle-outline"></ha-icon>
+        ${t(key)==='jura_'+key ? key.replaceAll('_',' ') : t(key)}
+      </div>`)}</section>` : ''}
+      ${data.levels?.map(([key,value])=>html`<div class="row">
+        ${t(key)}<progress max="100" .value=${value ?? 0} aria-label=${t(key)} ?hidden=${value===null}></progress>
+        <b>${value===null?'—':value+'%'}</b></div>`)}
+      <details class="stats"><summary>${t('stats')}</summary>
+        ${data.total!=null ? html`<div class="row">${t('total')}<b>${data.total.toLocaleString(lang)}</b></div>`:''}
+        ${stats.length ? stats.map(({product,name,count})=>html`<div class="stat">
+          ${cup(product)}<div><div class="row">${name}<b>${count.toLocaleString(lang)}</b></div>
+          <progress aria-label=${name} max=${stats[0].count || 1} .value=${count}></progress></div>
+        </div>`) : html`<p>${t('noStats')}</p>`}
+      </details>
+      ${data.cycles?.length ? html`<details><summary>${t('cycles')}</summary>
+        ${data.cycles.map(([key,n])=>html`<div class="row">${t(key)}<b>${n.toLocaleString(lang)}</b></div>`)}
+      </details>` : ''}
+    </div>
+    ${compact?'':this.settings(t)}
+    </ha-card>`
+  }
+  static styles=[machineStyles,recipeStyles,glassStyles,css`
+    ha-card{display:block;padding:18px;background:var(--ha-card-background,var(--card-background-color,#fff));color:var(--primary-text-color,#302823);border-radius:var(--ha-card-border-radius,16px);font:14px/1.5 system-ui;overflow-wrap:anywhere}
+    select,button{padding:10px;border-radius:10px;font:inherit;border:1px solid var(--divider-color,#8886)}
+    select{min-width:0;flex:1;background:var(--card-background-color,#fff);color:inherit}
+    button{background:#804721;color:white;cursor:pointer;font-weight:600}
+    button ha-icon{--mdc-icon-size:18px}
+    button:disabled{opacity:.5;cursor:default}
+    header,.row{display:flex;align-items:center;gap:12px}
+    strong{display:block;font-size:18px}
+    aside,b{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+    .ready{color:var(--success-color,#16835d)}
+    .busy{color:var(--primary-color,#2974ab)}
+    section{margin-top:14px;padding:10px 12px;background:#e998171a;border-radius:10px;line-height:1.9}
+    section ha-icon{--mdc-icon-size:18px;color:var(--warning-color,#bb7313);margin-right:5px}
+    .row{margin-top:10px}
+    progress{flex:1;min-width:24px;width:0;height:10px;accent-color:#b67d45}
+    b{min-width:42px}
+    details{border-top:1px solid var(--divider-color,#8883);margin-top:14px;padding-top:10px}
+    .preview{padding:9px 12px;border-radius:10px;background:#b8814414}
+    .preview .row{margin:0;font-size:16px}
+    .stat{display:flex;align-items:center;gap:8px;margin-top:8px}
+    .stat svg{width:38px;flex-shrink:0}
+    .stat>div{flex:1}
+    .stat .row{margin:0}
+    .stat progress{display:block;width:100%}
+    .cups{margin-bottom:10px}
+    .next-order{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;padding:12px;border:1px solid #b67d45;border-radius:8px;background:#b8814414}
+    .next-order small{display:block;color:var(--secondary-text-color,#777)}
+    .next-order strong{font-size:16px}
+    .next-order button,.brew-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+    .brew-actions{flex-wrap:wrap}
+    .order-lists summary{display:flex;align-items:center;gap:5px;font-weight:600}
+    .order-lists summary ha-icon,.order-volume ha-icon{--mdc-icon-size:19px}
+    .order-volume svg{width:30px;height:24px;flex:none}
+    ha-icon:not(:defined){display:inline-flex;align-items:center;justify-content:center;min-width:18px;font-size:16px;line-height:1}
+    ha-icon[icon="mdi:coffee"]:not(:defined)::before{content:'☕'}
+    ha-icon[icon="mdi:playlist-plus"]:not(:defined)::before{content:'+'}
+    ha-icon[icon="mdi:playlist-play"]:not(:defined)::before{content:'☰'}
+    ha-icon[icon="mdi:heart-outline"]:not(:defined)::before,ha-icon[icon="mdi:heart-plus-outline"]:not(:defined)::before{content:'♡'}
+    ha-icon[icon="mdi:history"]:not(:defined)::before{content:'↶'}
+    ha-icon[icon="mdi:arrow-up"]:not(:defined)::before{content:'↑'}
+    ha-icon[icon="mdi:arrow-down"]:not(:defined)::before{content:'↓'}
+    ha-icon[icon="mdi:delete-outline"]:not(:defined)::before{content:'×'}
+    .order-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--divider-color,#8883)}
+    .order-info{min-width:0}.order-info strong{font-size:14px}.order-info small{display:block;color:var(--secondary-text-color,#777)}
+    .order-volume{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+    .order-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px}
+    .order-actions .icon-action{display:grid;place-items:center;min-width:36px;height:36px;padding:6px;border-radius:6px;background:transparent;color:inherit}
+    .empty-list{color:var(--secondary-text-color,#777);font-size:13px}
+    @media(max-width:360px){.next-order{align-items:flex-start;flex-direction:column}.order-row{align-items:flex-start;flex-direction:column}}
+    .line,.quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+    .order-row{flex-direction:column;align-items:stretch;padding:14px 0}
+    .order-info{flex:1}
+    .order-actions{gap:6px}
+    .mini,.quick select,input,.picture{color:inherit;background:#be8b5210;border:1px solid #aa805644;border-radius:10px;padding:8px;font:inherit;max-width:100%;box-sizing:border-box}
+    .mini[aria-pressed=true]{border-color:#b67d45;background:#be8b5233}
+    .quick input{width:80px}
+    .quick img{width:32px;height:32px;vertical-align:middle;border-radius:7px}
+    .picture{position:relative;display:grid;place-items:center;width:60px;height:60px;overflow:hidden;padding:0;font-size:22px}
+    .picture img{width:100%;height:100%}
+    .picture input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+    .drop{display:block;border:1px dashed;padding:14px;margin:12px 0}
+    .feedback:not(:empty),[role=alert]{padding:10px;background:#d69e4133;border-radius:10px}
+    pre{white-space:pre-wrap}
+    [hidden]{display:none!important}
+    .order-lists{margin-top:16px}
+    input[type=search]{width:100%;padding:11px 14px}
+    .feedback:not(:empty){position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card-background-color,#fff);z-index:5;box-shadow:0 4px 18px #0003;pointer-events:none}
+    summary{cursor:pointer}
+  `]
+}
+if(!customElements.get('brewhub-card')){
+customElements.define('brewhub-card',JuraZ10)
+customElements.define('brewhub-list',class extends JuraZ10 {})
+window.customCards ??= []
+for(const [type,name] of [['brewhub-card','BrewHub · Jura'],['brewhub-list','BrewHub · ☰ ♡ ↶']]){
+  window.customCards.push({type,name,preview:false})
+}
+}

@@ -1,0 +1,41 @@
+# ☕ BrewHub
+
+[English](README.md) · [Polski](README.pl.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Português](README.pt.md)
+
+Shared Jura coffee recipes for Home Assistant
+
+[Add repository](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbuuuudzik%2FHa-Brew-Hub)
+
+Start BrewHub in Home Assistant Apps. Restart Home Assistant Core, add BrewHub under Settings → Devices & services, then reload the browser. The Jura integration must already expose a status sensor and brew buttons.
+
+## Demo
+
+Choose Demo to try the controls without brewing. Enter a person’s name before saving a favorite. Search any list by name. Tap the camera to add a photo. Under My cups, save a name, ml and photo. Choose a cup or type ml and select strength right on a list row. The original favorite stays unchanged.
+
+<img src="screenshots/demo.png" width="300" alt="Jura"> <img src="screenshots/quick.png" width="300" alt="Cappuccino">
+
+## Dashboard cards
+
+Use your own status sensor. The JS module loads automatically. Omit list to show all lists, or choose queue, history or favorites.
+
+```yaml
+type: custom:brewhub-card
+entity: sensor.jura_status
+```
+
+```yaml
+type: custom:brewhub-list
+entity: sensor.jura_status
+list: favorites
+```
+
+## Settings
+
+The sidebar is for administrators. Lists, photos and cups are shared per machine. Restrict cards to administrators or use HA permissions. Download a JSON backup in Settings. Dropping it there replaces this machine’s lists and cups after confirmation.
+
+## Brewing
+
+- Machine presets use `button.press`. Quick changes require a compatible `jura/machines` profile and `jura.brew`. Profile defaults may differ from machine settings.
+- Scaling targets 90% of the cup using supported increments and limits. Milk and foam are estimates. Card options `milk_ml_per_s` and `foam_ml_per_s` default to 6 and 8.
+- History records commands accepted by HA. Queue removal happens on acceptance. Each list holds 100 entries. Clients check for changes every 3 seconds.
+- HA Core stores shared data. Private ManyWidgets entries are not automatically imported. Person labels are visible to users who can see that drink.

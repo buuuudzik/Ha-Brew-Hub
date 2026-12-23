@@ -1,0 +1,11 @@
+{
+  "domain": "brewhub",
+  "config_flow": true,
+  "single_config_entry": true,
+  "name": "BrewHub",
+  "version": "0.1.0",
+  "documentation": "https://github.com/buuuudzik/Ha-Brew-Hub",
+  "dependencies": ["websocket_api", "frontend"],
+  "iot_class": "local_push",
+  "codeowners": []
+}

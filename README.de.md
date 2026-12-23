@@ -1,0 +1,34 @@
+# ☕ BrewHub
+
+[English](README.md) · [Polski](README.pl.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Português](README.pt.md)
+
+Gemeinsame Jura-Rezepte für Home Assistant
+
+[Repository hinzufügen](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbuuuudzik%2FHa-Brew-Hub)
+
+BrewHub in HA installieren und starten. Home Assistant Core neu starten, BrewHub unter Einstellungen → Geräte & Dienste hinzufügen und den Browser neu laden. Jura muss Statussensor und Bezugstasten bereitstellen.
+
+## Demo
+
+Demo startet keinen Bezug. Vor dem Speichern einen Namen eingeben und danach in den Listen suchen. Das Kamerasymbol fügt ein Foto hinzu. Unter Meine Tassen Namen, ml und Foto speichern. Direkt am Eintrag Tasse oder ml und Stärke wählen. Der Favorit bleibt unverändert.
+
+<img src="screenshots/demo.png" width="300" alt="Jura"> <img src="screenshots/quick.png" width="300" alt="Cappuccino">
+
+## Dashboard-Karten
+
+Eigenen Statussensor einsetzen. Das Modul lädt automatisch. Ohne list erscheinen alle Listen. Möglich sind queue, history und favorites.
+
+```yaml
+type: custom:brewhub-card
+entity: sensor.jura_status
+```
+
+```yaml
+type: custom:brewhub-list
+entity: sensor.jura_status
+list: favorites
+```
+
+## Einstellungen
+
+Seitenleiste für Admins. Listen, Fotos und Tassen werden je Maschine geteilt. Karten auf Admins beschränken oder HA-Rechte nutzen. JSON-Sicherung herunterladen. Ablegen und Bestätigen ersetzt Listen und Tassen.
