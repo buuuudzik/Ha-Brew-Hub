@@ -1,3 +1,4 @@
+import {ask,modalStyles} from './dialog.mjs'
 import {thumbnail} from '../photo.mjs'
 import {html,svg,css,LitElement} from 'lit'
 
@@ -79,11 +80,11 @@ class JuraCups extends LitElement {
       <div class="actions">
         <button class="save" ?disabled=${this.loading || !validCup(d)} @click=${()=>this.commit()}>${t('save')}</button>
         <button @click=${()=>{this.draft=null}}>${t('cancel')}</button>
-        ${d.index<this.saved.length?html`<button @click=${()=>{if(window.confirm(t('remove')+' '+this.saved[d.index].name+'?')) this.commit(true)}}>${t('remove')}</button>`:''}
+        ${d.index<this.saved.length?html`<button @click=${async()=>{if(await ask(this,t,{title:t('remove')+' · '+d.name+'?',accept:t('remove')})) this.commit(true)}}>${t('remove')}</button>`:''}
       </div>`}
     ${this.error?html`<small role="alert">${t('photoError')}</small>`:''}`
   }
-  static styles=css`
+  static styles=[modalStyles,css`
     :host{display:block;margin:10px 0}
     .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(80px,100%),1fr));gap:6px}
     .grid[data-manage]{grid-template-columns:repeat(auto-fill,minmax(min(144px,100%),1fr));gap:12px}
@@ -111,6 +112,6 @@ class JuraCups extends LitElement {
     .add{width:100%;margin-top:5px}
     .icons button{flex:1;padding:2px}
     .save{background:#804721;color:white}
-  `
+  ` ]
 }
 if(!customElements.get('brewhub-jura-cups')) customElements.define('brewhub-jura-cups',JuraCups)

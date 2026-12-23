@@ -6,13 +6,19 @@ Wspólne przepisy na kawę z ekspresu Jura w Home Assistant
 
 [Dodaj repozytorium](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbuuuudzik%2FHa-Brew-Hub)
 
-Zainstaluj i uruchom BrewHub w aplikacjach HA. Uruchom ponownie Home Assistant Core. W Ustawienia → Urządzenia i usługi dodaj integrację BrewHub, a potem odśwież przeglądarkę. Integracja Jura musi już udostępniać czujnik statusu i przyciski parzenia.
+Zainstaluj i uruchom BrewHub. Uruchom ponownie Home Assistant Core, a potem otwórz panel BrewHub jako administrator. Panel automatycznie doda dostępną integrację. Istniejący wpis pozostanie bez zmian. Odśwież stronę, aby wczytać karty. Integracja Jura musi udostępniać czujnik statusu i przyciski parzenia.
 
 ![BrewHub](screenshots/panel.png)
 
-W zakładce **Moje szklanki** włącz **Ukryj**, aby wyłączyć podpowiadanie naczynia na wszystkich urządzeniach. Wyłącz przełącznik, aby je przywrócić. Własne kubki, zdjęcia i przepisy pozostają zapisane. Po aktualizacji do 0.1.2 uruchom ponownie HA Core i odśwież przeglądarkę.
+W zakładce **Moje szklanki** włącz **Ukryj**, aby wyłączyć podpowiadanie naczynia na wszystkich urządzeniach. Wyłącz przełącznik, aby je przywrócić. Własne kubki, zdjęcia i przepisy pozostają zapisane. Po aktualizacji do 0.1.3 uruchom ponownie HA Core i odśwież przeglądarkę.
 
 ![80–400 ml](screenshots/cups.png)
+
+## Moje przepisy
+
+Wybierz napój bazowy i kliknij **Dostosuj ten napój**. Ustaw parametry obsługiwane przez ekspres, a następnie wybierz **Zapisz jako przepis**. Dodaj nazwę, ikonę lub zdjęcie. Wspólne przepisy można wyszukiwać, edytować i kopiować. Za mała szklanka powoduje automatyczne zmniejszenie porcji w granicach możliwości ekspresu. Przy większej BrewHub zapyta o powiększenie. Gdy nie da się bezpiecznie zmniejszyć napoju, parzenie zostanie zablokowane.
+
+![BrewHub](screenshots/recipes.png)
 
 ## Demo
 
@@ -28,7 +34,7 @@ Wybierz osobę, aby zobaczyć jej ulubione, kolejkę i historię. Przycisk **Wyb
 
 ## Karty dashboardu
 
-Podstaw własną encję statusu. Moduł JS ładuje się automatycznie. Pomiń list, aby wyświetlić wszystkie listy, albo wybierz queue, history lub favorites.
+Podstaw własną encję statusu. Moduł JS ładuje się automatycznie. Pomiń list, aby wyświetlić wszystkie listy, albo wybierz queue, history, recipes lub favorites.
 
 ```yaml
 type: custom:brewhub-card

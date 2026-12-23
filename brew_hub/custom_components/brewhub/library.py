@@ -2,7 +2,7 @@
 import math
 import re
 
-LISTS = ("queue", "favorites", "history", "cups")
+LISTS = ("queue", "favorites", "history", "recipes", "cups")
 FIELDS = {"strength", "temperature", "milk_s", "milk_foam_s", "water_ml", "bypass_ml", "grinder_ratio"}
 
 
@@ -15,6 +15,8 @@ def number(n):
 
 
 def validate(data):
+    if isinstance(data, dict) and "recipes" not in data:
+        data = {**data, "recipes": []}
     if not isinstance(data, dict) or (set(data) - {"hiddenPresets"}) != set(LISTS):
         raise ValueError
     hidden = data.get("hiddenPresets", [])
@@ -45,7 +47,9 @@ def validate(data):
                         or row.get("icon") not in ("espresso","mug","glass","latte","travel")):
                     raise ValueError
                 continue
-            if set(row) - {"name","photo","uid","product","values","volume","capacity","created","custom","person"}:
+            if set(row) - {"name","photo","uid","product","values","volume","capacity","created","custom","person","symbol"}:
+                raise ValueError
+            if not isinstance(row.get("symbol",""),str) or len(row.get("symbol","")) > 12:
                 raise ValueError
             if not isinstance(row.get("person",""), str) or len(row.get("person","")) > 80:
                 raise ValueError

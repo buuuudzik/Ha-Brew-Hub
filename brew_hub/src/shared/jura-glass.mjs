@@ -23,8 +23,12 @@ export function estimate(params,values,capacity,config={}) {
     const candidates=value>0 ? steps.filter(n=>n>0) : [0]
     return [field,candidates.reduce((best,n)=>Math.abs(n-value*factor)<Math.abs(best-value*factor)?n:best)]
   }))
-  if(volume(scale(0))>target) return result
-  let lo=0,hi=Math.max(1,...parts.map(p=>p.value ? p.steps.at(-1)/p.value : 0))
+  // Stop when the first ingredient reaches its limit, preserving the ratio.
+  const active=parts.filter(p=>p.value>0)
+  if(!active.length || active.some(p=>!p.steps.some(n=>n>0))) return result
+  let lo=Math.max(...active.map(p=>p.steps.find(n=>n>0)/p.value))
+  let hi=Math.min(...active.map(p=>p.steps.at(-1)/p.value))
+  if(lo>hi || volume(scale(lo))>target) return result
   for(let i=0;i<32;i++){
     const mid=(lo+hi)/2
     if(volume(scale(mid))<=target) lo=mid
@@ -47,7 +51,7 @@ export function glass(model,capacity,t,resize,apply) {
     <small>${parts.map((p,i)=>html`${i?' · ':''}${t(p.field)} ${Math.round(p.value*p.rate)} ml`)}</small>
     <label class="measure">${t('glass')} <input type="number" inputmode="numeric" min="1" step="1"
       placeholder="250" .value=${capacity?String(capacity):''}
-      @input=${e=>resize(e.target.validity.valid ? e.target.valueAsNumber : 0)}> ml</label>
+      @change=${e=>resize(e.target.validity.valid && e.target.value ? e.target.valueAsNumber : 0)}> ml</label>
     ${capacity ? html`<div class=${total>target?'warn':''} role="status">
       ${remaining<0?t('overflow'):t('room')} ≈ ${Math.abs(remaining)} ml</div>
       <small>${t('target')} ${target} ml</small>

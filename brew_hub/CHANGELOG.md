@@ -1,3 +1,11 @@
+## 0.1.3
+
+- Automatic setup on the first administrator visit. Restart Home Assistant Core after updating, then open BrewHub.
+- Shared named recipes with custom icons, photos, search, editing and duplication.
+- Drink selection collapses after choosing a product. Use Change drink to reopen it.
+- Automatic proportional reduction and optional enlargement within Jura limits.
+- Custom dialogs and improved spacing on mobile and desktop.
+
 ## 0.1.2
 
 - Five default cups with icons and shared visibility switches for all cups.

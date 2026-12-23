@@ -25,7 +25,7 @@ export function recipeData(entity,drink,values) {
   return data
 }
 
-export function controls(drink,values,t,hass,change) {
+export function controls(drink,values,t,hass,change,group='recipe') {
   return drink.params.map(p=>{
     const value=values[p.field] ?? p.default
     if(p.field==='strength') {
@@ -34,7 +34,7 @@ export function controls(drink,values,t,hass,change) {
         <div>${t(p.field)} <b>${value ?? '—'}</b></div>
         <div role="radiogroup" aria-label=${t(p.field)} class="beans">
           ${options.map(n=>html`<label class="bean">
-            <input type="radio" name="strength" aria-label=${String(n)} value=${n}
+            <input type="radio" name=${group+"-strength"} aria-label=${String(n)} value=${n}
               .checked=${value!=null && n===Number(value)} @change=${()=>change(p.field,n)}>
             <svg viewBox="0 0 24 28" aria-hidden="true" class=${value!=null && n<=value?'filled':''}>
               <g transform="rotate(32 12 14)">
@@ -61,7 +61,7 @@ export function controls(drink,values,t,hass,change) {
             const fraction=index/Math.max(1,p.items.length-1)
             const color=fraction<.33?'#3786b4':fraction<.67?'#c88023':'#d25337'
             return html`<label class="temp" style=${'--heat:'+color}>
-              <input type="radio" name="temperature" value=${item.value}
+              <input type="radio" name=${group+"-temperature"} value=${item.value}
                 .checked=${value!=null && item.value===Number(value)}
                 @change=${()=>change(p.field,item.value)}>
               <svg width="18" height="27" viewBox="0 0 18 30" aria-hidden="true">

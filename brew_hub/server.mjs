@@ -25,7 +25,7 @@ createServer(async(req,res)=>{
     const matches=await Promise.all(files.map(async(f,i)=>(await readFile(join(home,f)).catch(()=>null))?.equals(assets[i])))
     return res.end(JSON.stringify({card:matches.pop(),integration:matches.every(Boolean)}))
   }
-  if(!['/','/index.html','/card.js'].includes(path)) return res.writeHead(404).end()
-  res.setHeader('Content-Type',path==='/card.js'?'text/javascript':'text/html; charset=utf-8')
-  res.end(path==='/card.js'?assets.at(-1):await readFile('web/index.html'))
+  if(!['/','/index.html','/card.js','/setup.mjs'].includes(path)) return res.writeHead(404).end()
+  res.setHeader('Content-Type',path.endsWith('.js') || path.endsWith('.mjs')?'text/javascript':'text/html; charset=utf-8')
+  res.end(path==='/card.js'?assets.at(-1):await readFile(path==='/setup.mjs'?'web/setup.mjs':'web/index.html'))
 }).listen(8099,process.env.BREWHUB_TEST_HOME?'127.0.0.1':'0.0.0.0')

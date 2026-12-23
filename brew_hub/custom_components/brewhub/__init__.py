@@ -11,7 +11,7 @@ from homeassistant.helpers.storage import Store
 from .library import merge, empty, validate, visible
 
 DOMAIN = "brewhub"
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 
 
 async def async_setup_entry(hass, entry):
@@ -67,12 +67,12 @@ async def request(hass, runtime, user, msg):
                 and check(prefix + product, POLICY_CONTROL))
 
     current = data["machines"].get(entity, {"revision": "0", "data": empty()})
-    rows = current["data"]
+    rows = {"recipes": [], **current["data"]}
     filtered = visible(rows, readable)
     def view_revision(version, view):
         if user.is_admin:
             return version
-        return version + "." + str(hash(tuple(r["uid"] for k in ("queue","history","favorites") for r in view[k])))
+        return version + "." + str(hash(tuple(r["uid"] for k in ("queue","history","favorites","recipes") for r in view[k])))
     revision = view_revision(current["revision"], filtered)
     leases = runtime["leases"]
     token, until = leases.get(entity, ("", 0))

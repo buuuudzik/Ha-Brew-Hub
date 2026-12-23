@@ -6,13 +6,19 @@ Shared Jura coffee recipes for Home Assistant
 
 [Add repository](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbuuuudzik%2FHa-Brew-Hub)
 
-Start BrewHub in Home Assistant Apps. Restart Home Assistant Core, add BrewHub under Settings → Devices & services, then reload the browser. The Jura integration must already expose a status sensor and brew buttons.
+Install and start BrewHub. Restart Home Assistant Core, then open BrewHub as an administrator. The panel adds the integration automatically when available. Reload the page for dashboard cards. Jura must expose a status sensor and brew buttons.
 
 ![BrewHub](screenshots/panel.png)
 
-Under **My cups**, use **Hide** to remove a cup from suggestions across all clients without deleting it. Turn the switch off to restore it. Restart HA Core after updating to 0.1.2.
+Under **My cups**, use **Hide** to remove a cup from suggestions across all clients without deleting it. Turn the switch off to restore it. Restart HA Core after updating to 0.1.3.
 
 ![80–400 ml](screenshots/cups.png)
+
+## My recipes
+
+Choose a base drink, customize its supported parameters and save a recipe with a name, icon or photo. Search or duplicate shared recipes. A small cup triggers proportional reduction when possible. A larger cup prompts before increasing the portion.
+
+![BrewHub](screenshots/recipes.png)
 
 ## Demo
 
@@ -28,7 +34,7 @@ Select a person to see their favorites, queue and history. **Choose a drink** fi
 
 ## Dashboard cards
 
-Use your own status sensor. The JS module loads automatically. Omit list to show all lists, or choose queue, history or favorites.
+Use your own status sensor. The JS module loads automatically. Omit list to show all lists, or choose queue, history, recipes or favorites.
 
 ```yaml
 type: custom:brewhub-card

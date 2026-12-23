@@ -6,13 +6,19 @@ Recettes Jura partagées dans Home Assistant
 
 [Ajouter le dépôt](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbuuuudzik%2FHa-Brew-Hub)
 
-Installez et démarrez BrewHub dans HA. Redémarrez Home Assistant Core, ajoutez BrewHub dans Paramètres → Appareils et services et rechargez la page. Jura doit fournir un capteur d’état et des boutons de préparation.
+Installez et démarrez BrewHub. Redémarrez Home Assistant Core, ouvrez BrewHub en tant qu’administrateur et rechargez après la configuration automatique. Jura doit fournir un capteur d’état et des boutons de préparation.
 
 ![BrewHub](screenshots/panel.png)
 
-Dans **Mes tasses**, activez **Masquer** pour retirer une tasse des suggestions sur tous les appareils. Désactivez-le pour la retrouver. Redémarrez HA Core après la mise à jour 0.1.2.
+Dans **Mes tasses**, activez **Masquer** pour retirer une tasse des suggestions sur tous les appareils. Désactivez-le pour la retrouver. Redémarrez HA Core après la mise à jour 0.1.3.
 
 ![80–400 ml](screenshots/cups.png)
+
+## Mes recettes
+
+Choisissez une boisson, adaptez-la et enregistrez-la avec un nom, une icône ou une photo. Recherchez ou copiez des recettes. BrewHub réduit la portion si possible et demande avant de l’augmenter.
+
+![BrewHub](screenshots/recipes.png)
 
 ## Demo
 

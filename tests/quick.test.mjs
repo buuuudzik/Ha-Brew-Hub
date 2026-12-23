@@ -30,3 +30,18 @@ test('identical drinks can belong to different people',()=>{
  assert.ok(!matches(order,'Adam'))
  assert.notEqual(orderKey(order),orderKey({...order,person:'Jan'}))
 })
+
+import {sizeDecision} from '../brew_hub/src/quick.mjs'
+import {estimate} from '../brew_hub/src/shared/jura-glass.mjs'
+test('overflow shrinks automatically, larger cup asks, impossible portions stop',()=>{
+ const unexpected=()=>assert.fail('unexpected prompt')
+ assert.equal(sizeDecision(estimate(params,{},112),112,200,unexpected),'fit')
+ assert.equal(sizeDecision(estimate(params,{},200),200,200,unexpected),'keep')
+ assert.equal(sizeDecision(estimate(params,{},445),445,200),'ask')
+ assert.equal(sizeDecision(null,80,440,unexpected),'blocked')
+ assert.equal(sizeDecision(estimate(params,{},10),10,200,unexpected),'blocked')
+})
+test('the first pump at its maximum limits all ingredients',()=>{
+ const model=estimate(params,{},2000)
+ assert.deepEqual(model.fit,{water_ml:240,milk_s:40,milk_foam_s:40})
+})

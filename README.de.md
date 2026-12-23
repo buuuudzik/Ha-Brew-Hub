@@ -6,13 +6,19 @@ Gemeinsame Jura-Rezepte für Home Assistant
 
 [Repository hinzufügen](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbuuuudzik%2FHa-Brew-Hub)
 
-BrewHub in HA installieren und starten. Home Assistant Core neu starten, BrewHub unter Einstellungen → Geräte & Dienste hinzufügen und den Browser neu laden. Jura muss Statussensor und Bezugstasten bereitstellen.
+BrewHub installieren und starten. Home Assistant Core neu starten, BrewHub als Administrator öffnen und nach der automatischen Einrichtung die Seite neu laden. Jura muss Statussensor und Bezugstasten bereitstellen.
 
 ![BrewHub](screenshots/panel.png)
 
-Unter **Meine Tassen** blendet **Ausblenden** eine Tasse auf allen Geräten aus. Zum Einblenden ausschalten. Nach dem Update auf 0.1.2 HA Core neu starten.
+Unter **Meine Tassen** blendet **Ausblenden** eine Tasse auf allen Geräten aus. Zum Einblenden ausschalten. Nach dem Update auf 0.1.3 HA Core neu starten.
 
 ![80–400 ml](screenshots/cups.png)
+
+## Meine Rezepte
+
+Getränk auswählen, anpassen und mit Namen, Symbol oder Foto speichern. Rezepte lassen sich suchen und kopieren. BrewHub verkleinert die Portion nach Möglichkeit automatisch und fragt vor dem Vergrößern.
+
+![BrewHub](screenshots/recipes.png)
 
 ## Demo
 

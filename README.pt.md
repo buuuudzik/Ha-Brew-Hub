@@ -6,13 +6,19 @@ Receitas Jura partilhadas no Home Assistant
 
 [Adicionar repositório](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbuuuudzik%2FHa-Brew-Hub)
 
-Instale e inicie o BrewHub no HA. Reinicie o Home Assistant Core, adicione o BrewHub em Definições → Dispositivos e serviços e recarregue a página. A Jura deve disponibilizar um sensor de estado e botões de preparação.
+Instale e inicie o BrewHub. Reinicie o Home Assistant Core, abra o BrewHub como administrador e atualize a página após a configuração automática. A Jura deve disponibilizar um sensor de estado e botões de preparação.
 
 ![BrewHub](screenshots/panel.png)
 
-Em **As minhas chávenas**, ative **Ocultar** para excluir uma chávena das sugestões em todos os dispositivos. Desative para a recuperar. Reinicie o HA Core após atualizar para 0.1.2.
+Em **As minhas chávenas**, ative **Ocultar** para excluir uma chávena das sugestões em todos os dispositivos. Desative para a recuperar. Reinicie o HA Core após atualizar para 0.1.3.
 
 ![80–400 ml](screenshots/cups.png)
+
+## As minhas receitas
+
+Escolha uma bebida, personalize e guarde com nome, ícone ou foto. Pode pesquisar e copiar receitas. O BrewHub reduz a dose se possível e pede confirmação antes de aumentar.
+
+![BrewHub](screenshots/recipes.png)
 
 ## Demo
 

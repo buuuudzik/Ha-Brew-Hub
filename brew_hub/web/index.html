@@ -53,7 +53,7 @@ nav button[aria-current="page"] { color:var(--coffee); background:var(--active);
 .brand { display:inline-flex; align-items:center; gap:.55rem; }
 .brand span { display:grid; place-items:center; flex:0 0 2rem; height:2rem; border-radius:.6rem; background:var(--active); }
 .nav-icon { display:inline-block; margin-inline-end:.42rem; color:var(--coffee); font-size:.95em; line-height:1; }
-:root{--secondary-text-color:var(--soft);--success-color:light-dark(#087951,#78d6a8);--card-background-color:var(--paper);--primary-text-color:var(--ink);--divider-color:var(--line)}
+:root{--on-accent:light-dark(#fff,#321c0f);--secondary-text-color:var(--soft);--success-color:light-dark(#087951,#78d6a8);--card-background-color:var(--paper);--primary-text-color:var(--ink);--divider-color:var(--line)}
 .top{position:sticky;top:0;z-index:3}
 .top-inner{align-items:center}
 .tools{display:flex;align-items:center;gap:.55rem;min-width:0}
@@ -87,9 +87,10 @@ footer{opacity:.7;font-size:12px}
 <div id="setup" hidden><div><span></span> <a class="button" target="_top" href="/config/integrations/dashboard/add?domain=brewhub">＋ BrewHub</a></div></div>
 <main></main><footer></footer>
 <script type="module">
+import {configureBrewHub} from './setup.mjs'
 import {panelText} from './card.js'
 const nav=document.querySelector('nav'),connection=document.querySelector('#connection')
-const views={total:'☕',queue:'☰',favorites:'♡',people:'♙',history:'↶',cups:'◫',settings:'⚙'}
+const views={total:'☕',recipes:'📖',queue:'☰',favorites:'♡',people:'♙',history:'↶',cups:'◫',settings:'⚙'}
 let view='total',locale
 function navigation(lang){
   if(lang!==locale){
@@ -127,12 +128,13 @@ const demo=document.querySelector('#demo')
 const status='sensor.demo_jura_status'
 const products=['espresso','coffee','cappuccino','latte_macchiato','flat_white','cortado']
 const params=name=>[
+  {field:'temperature',items:[{name:'low',value:1},{name:'normal',value:2},{name:'high',value:3}],default:2},
   {field:'strength',min:1,max:10,step:1,default:6},
   {field:'water_ml',min:15,max:240,step:5,default:name==='espresso'?40:80},
   ...(products.indexOf(name)>1?[{field:'milk_s',min:1,max:40,step:1,default:10},{field:'milk_foam_s',min:1,max:30,step:1,default:5}]:[])
 ]
 const sample=(uid,product,person)=>({uid,product,person,name:product[0].toUpperCase()+product.slice(1),created:Date.now(),values:{},custom:false,volume:product==='espresso'?40:180,capacity:0})
-let data={queue:[sample('1','cappuccino','Anna')],history:[sample('2','espresso','Jan')],favorites:[sample('3','cortado','Anna'),sample('4','espresso','Jan')],cups:[]}
+let data={recipes:[],queue:[sample('1','cappuccino','Anna')],history:[sample('2','espresso','Jan')],favorites:[sample('3','cortado','Anna'),sample('4','espresso','Jan')],cups:[]}
 let revision=1
 const fake={user:{id:'demo',is_admin:true},states:{
   [status]:{state:'coffee_ready',attributes:{brew_ready:true,percents:{filter_change:72,cleaning:88,descale:95}}},
@@ -141,9 +143,10 @@ const fake={user:{id:'demo',is_admin:true},states:{
 },callService:async()=>{},callWS:async msg=>{
   if(msg.type==='jura/machines') return {machines:[{entities:{status},products:products.map(name=>({name,params:params(name)}))}]}
   if(msg.data){data=msg.data;revision++}
-  return {version:'0.1.2',revision:String(revision),data,lease:'demo'}
+  return {version:'0.1.3',revision:String(revision),data,lease:'demo'}
 }}
 const live=()=>{try{return parent.document.querySelector('home-assistant')?.hass}catch{}}
+let installation
 let preview=parent===window && !live(),card,last,options
 demo.onclick=()=>{preview=!preview;refresh()}
 machine.onchange=()=>{localStorage.setItem('brewhub.machine',machine.value);refresh()}
@@ -173,24 +176,45 @@ function refresh(){
       card.preview=preview
       card.setAttribute('panel','')
       card.addEventListener('choose-drink',()=>nav.querySelector('[data-view=total]').click())
+      card.addEventListener('show-recipes',()=>nav.querySelector('[data-view=recipes]').click())
       card.view=view
       card.setConfig({entity})
       main.append(card)
     }else main.textContent='Jura · sensor.*_status ?'
   }
   if(card) card.hass=hass
+  if(!preview && !installation && ha?.user && ha.callApi){
+    installation='pending'
+    configureBrewHub(ha).then(state=>{
+      installation=state
+      if(!preview && state==='created') card?.sync()
+    })
+  }
   const lang=card?.language || hass?.locale?.language || hass?.language || 'en'
   navigation(lang)
   connection.dataset.state=card?.storageError?'error':card?.revision?'connected':'loading'
   connection.title=card?.storageError?panelText(card.storageError,lang):card?.revision?'BrewHub ✓':'…'
   connection.setAttribute('aria-label',connection.title)
-  setup.hidden=preview || !['setup','offlineSync','restart'].includes(card?.storageError)
-  setup.querySelector('a').hidden=card?.storageError==='restart'
-  setup.querySelector('span').textContent=card?.storageError?panelText(card.storageError,lang):''
+  let message=card?.storageError
+  if(message==='setup' || !card){
+    if(installation==='pending') message='installing'
+    else if(installation==='existing' || installation==='checkEntry') message=card || installation==='checkEntry'?'checkEntry':''
+    else if(installation==='created') message='created'
+    else if(installation==='restart') message='restart'
+    else if(installation==='manual') message='setup'
+  }
+  if(installation==='created' && card?.revision) message='created'
+  setup.hidden=preview || !message || message==='denied'
+  const link=setup.querySelector('a')
+  link.hidden=!['setup','checkEntry','created'].includes(message)
+  link.href=message==='created'?location.href:message==='checkEntry'?'/config/integrations/integration/brewhub':'/config/integrations/dashboard/add?domain=brewhub'
+  link.textContent=message==='created'?'↻':message==='checkEntry'?'BrewHub →':'＋ BrewHub'
+  link.onclick=message==='created'?e=>{e.preventDefault();parent.location.reload()}:null
+  setup.querySelector('span').textContent=message?panelText(message,lang):''
 }
 refresh()
 setInterval(refresh,600)
 if(location.protocol!=='file:') fetch('./status').then(r=>r.json()).then(s=>{
- document.querySelector('footer').textContent='BrewHub 0.1.2 · HA '+(s.integration?'✓':'×')+' · JS '+(s.card?'✓':'×')
+ document.querySelector('footer').textContent='BrewHub 0.1.3 · HA '+(s.integration?'✓':'×')+' · JS '+(s.card?'✓':'×')
 }).catch(()=>{})
 </script></html>
