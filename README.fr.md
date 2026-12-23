@@ -10,7 +10,7 @@ Installez et démarrez BrewHub. Redémarrez Home Assistant Core, ouvrez BrewHub 
 
 ![BrewHub](screenshots/panel.png)
 
-Dans **Mes tasses**, activez **Masquer** pour retirer une tasse des suggestions sur tous les appareils. Désactivez-le pour la retrouver. Redémarrez HA Core après la mise à jour 0.1.5.
+Dans **Mes tasses**, activez **Masquer** pour retirer une tasse des suggestions sur tous les appareils. Désactivez-le pour la retrouver. Redémarrez HA Core après la mise à jour 0.1.6.
 
 ![80–400 ml](screenshots/cups.png)
 
@@ -25,6 +25,8 @@ Choisissez une boisson, adaptez-la et enregistrez-la avec un nom, une icône ou 
 Enregistrez un nom dans **Nouvelle personne**. Ajoutez une boisson Jura ou une recette à ses favoris. Le profil reste disponible même sans boisson.
 
 ![Personnes](screenshots/favorite-picker.png)
+
+Choisissez ou créez une personne dans l’éditeur de boissons. L’historique affiche la photo de la boisson préparée ou la tasse choisie.
 
 ## Demo
 

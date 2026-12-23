@@ -68,6 +68,8 @@ async def run(path):
     assert (await call(admin))["data"] == empty()
     cups = dict(empty(), hiddenPresets=["travel"], cups=[
         dict(name="Poranna", ml=275, icon="glass", hidden=True)])
+    cups["history"] = [dict(rows["queue"][0],capacity=275,cup=dict(
+        name="Poranna",ml=275,icon="glass",photo="data:image/jpeg;base64,/9j/AA=="))]
     cups["people"] = ["Anna","Sławek"]
     cups["recipes"] = [dict(rows["queue"][0], name="Cappuccino", symbol="☕", uid="bb")]
     await call(normal, revision=saved["revision"], data=cups)

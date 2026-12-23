@@ -10,7 +10,7 @@ Install and start BrewHub. Restart Home Assistant Core, then open BrewHub as an 
 
 ![BrewHub](screenshots/panel.png)
 
-Under **My cups**, use **Hide** to remove a cup from suggestions across all clients without deleting it. Turn the switch off to restore it. Restart HA Core after updating to 0.1.5.
+Under **My cups**, use **Hide** to remove a cup from suggestions across all clients without deleting it. Turn the switch off to restore it. Restart HA Core after updating to 0.1.6.
 
 ![80–400 ml](screenshots/cups.png)
 
@@ -25,6 +25,10 @@ Choose a base drink, customize its supported parameters and save a recipe with a
 Choose **New person**, enter a name and select **Save**. Profiles can stay empty. Use **Add to favorites** on the profile to assign a Jura drink or a saved recipe. Removing the last drink keeps the profile. Renaming updates linked entries. Removing a person keeps the drinks without the name.
 
 ![People](screenshots/favorite-picker.png)
+
+Select or create a person in the drink editor. New history entries show the finished drink photo if available, otherwise the selected cup.
+
+![BrewHub](screenshots/history.png)
 
 ## Demo
 

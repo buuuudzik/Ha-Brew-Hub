@@ -10,7 +10,7 @@ Zainstaluj i uruchom BrewHub. Uruchom ponownie Home Assistant Core, a potem otw�
 
 ![BrewHub](screenshots/panel.png)
 
-W zakładce **Moje szklanki** włącz **Ukryj**, aby wyłączyć podpowiadanie naczynia na wszystkich urządzeniach. Wyłącz przełącznik, aby je przywrócić. Własne kubki, zdjęcia i przepisy pozostają zapisane. Po aktualizacji do 0.1.5 uruchom ponownie HA Core i odśwież przeglądarkę.
+W zakładce **Moje szklanki** włącz **Ukryj**, aby wyłączyć podpowiadanie naczynia na wszystkich urządzeniach. Wyłącz przełącznik, aby je przywrócić. Własne kubki, zdjęcia i przepisy pozostają zapisane. Po aktualizacji do 0.1.6 uruchom ponownie HA Core i odśwież przeglądarkę.
 
 ![80–400 ml](screenshots/cups.png)
 
@@ -25,6 +25,10 @@ Wybierz napój bazowy i kliknij **Dostosuj ten napój**. Ustaw parametry obsług
 Wybierz **Nowa osoba**, wpisz imię i kliknij **Zapisz**. Profil może pozostać pusty. W profilu wybierz **Dodaj do ulubionych**, aby przypisać napój Jury lub własny przepis. Usunięcie ostatniej kawy nie usuwa osoby. Zmiana imienia aktualizuje powiązane wpisy. Usunięcie osoby pozostawia napoje bez przypisanego imienia.
 
 ![Osoby](screenshots/favorite-picker.png)
+
+W edytorze napoju wybierz osobę z listy lub dodaj nową. W historii zobaczysz zdjęcie gotowego napoju. Jeśli go nie dodasz, zobaczysz kubek wybrany podczas parzenia.
+
+![BrewHub](screenshots/history.png)
 
 ## Demo
 

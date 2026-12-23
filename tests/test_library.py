@@ -33,6 +33,16 @@ class Library(unittest.TestCase):
             with self.assertRaises(ValueError):
                 lib.validate({**data, "cups":[{**cup,key:value}]})
 
+    def test_cup_snapshot(self):
+        cup = dict(name="Poranna",ml=275,icon="mug",photo="data:image/jpeg;base64,/9j/AA==")
+        order = dict(name="Coffee",product="coffee",uid="aa",volume=240,capacity=275,
+                     custom=False,values={},created=1,cup=cup)
+        result = lib.validate(dict(lib.empty(),history=[order]))
+        self.assertEqual(result["history"][0]["cup"], cup)
+        for invalid in [dict(cup,ml=300), dict(cup,photo="https://example.org/cup"), {"nested":cup}]:
+            with self.assertRaises(ValueError):
+                lib.validate(dict(lib.empty(),history=[dict(order,cup=invalid)]))
+
     def test_visibility(self):
         old = lib.empty()
         old["cups"] = [dict(name="Home",ml=275,icon="glass")]

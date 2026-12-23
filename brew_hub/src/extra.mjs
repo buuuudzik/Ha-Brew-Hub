@@ -1,4 +1,8 @@
 const labels={
+ nextBrew:'Next brew|Następne parzenie|Nächster Bezug|Próxima preparación|Prochaine préparation|Prossima erogazione|Próxima preparação',
+ noPerson:'No person selected|Bez przypisania|Keine Zuordnung|Sin asignar|Sans attribution|Nessuna persona|Sem atribuição',
+ chooseCup:'Choose cup|Wybierz szklankę|Tasse wählen|Elegir taza|Choisir une tasse|Scegli la tazza|Escolher chávena',
+ removePhoto:'Remove photo|Usuń zdjęcie|Foto entfernen|Eliminar foto|Supprimer la photo|Elimina foto|Remover foto',
  keepSize:'Keep size|Zostaw porcję|Menge behalten|Mantener cantidad|Garder le volume|Mantieni quantità|Manter dose',
  recipes:'My recipes|Moje przepisy|Meine Rezepte|Mis recetas|Mes recettes|Le mie ricette|As minhas receitas',
  saveRecipe:'Save as recipe|Zapisz jako przepis|Als Rezept speichern|Guardar como receta|Enregistrer la recette|Salva come ricetta|Guardar como receita',

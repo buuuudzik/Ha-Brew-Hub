@@ -1,3 +1,10 @@
+## 0.1.6
+
+- Choose or create a person directly in the drink editor.
+- Simplify history, favorites and queue controls with labeled actions and a collapsible cup picker.
+- Save the selected cup with each new brew. A finished drink photo takes priority over the cup photo.
+- Restart HA Core and refresh the browser after upgrading.
+
 ## 0.1.5
 
 - Create, rename and remove shared people profiles independently of drinks.

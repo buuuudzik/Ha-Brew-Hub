@@ -10,7 +10,7 @@ BrewHub installieren und starten. Home Assistant Core neu starten, BrewHub als A
 
 ![BrewHub](screenshots/panel.png)
 
-Unter **Meine Tassen** blendet **Ausblenden** eine Tasse auf allen Geräten aus. Zum Einblenden ausschalten. Nach dem Update auf 0.1.5 HA Core neu starten.
+Unter **Meine Tassen** blendet **Ausblenden** eine Tasse auf allen Geräten aus. Zum Einblenden ausschalten. Nach dem Update auf 0.1.6 HA Core neu starten.
 
 ![80–400 ml](screenshots/cups.png)
 
@@ -25,6 +25,8 @@ Getränk auswählen, anpassen und mit Namen, Symbol oder Foto speichern. Rezepte
 Unter **Neue Person** einen Namen speichern. **Zu Favoriten hinzufügen** verknüpft ein Jura-Getränk oder ein Rezept. Das Profil bleibt auch ohne Getränke erhalten.
 
 ![Personen](screenshots/favorite-picker.png)
+
+Im Getränkeeditor kannst du eine Person auswählen oder anlegen. Neue Verlaufseinträge zeigen das Foto des fertigen Getränks oder die gewählte Tasse.
 
 ## Demo
 

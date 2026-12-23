@@ -1,6 +1,6 @@
 import {html,render,css} from 'lit'
 
-export function ask(host,t,{title,detail,accept,decline,initial,required=false,icon='☕'}){
+export function ask(host,t,{title,detail,accept,decline,initial,people,required=false,icon='☕'}){
   const dialog=document.createElement('dialog')
   dialog.className='brew-modal'
   dialog.setAttribute('aria-labelledby','dialog-title')
@@ -8,6 +8,13 @@ export function ask(host,t,{title,detail,accept,decline,initial,required=false,i
   render(html`<form>
     <div class="modal-heading"><span aria-hidden="true">${icon}</span><strong id="dialog-title">${title}</strong></div>
     ${detail?html`<p>${detail}</p>`:''}
+    ${people?.length?html`<div class="profile-options">
+      ${people.map(name=>html`<button type="button" class="mini" @click=${()=>{
+        const field=dialog.querySelector('input')
+        field.value=name
+        field.focus()
+      }}>${name}</button>`)}
+    </div>`:''}
     ${editing?html`<label>${t('person')}<input maxlength="80" autocomplete="off" autofocus .value=${initial} ?required=${required}></label>`:''}
     <div class="modal-actions">
       <button type="button" class="dismiss" @click=${()=>dialog.close()}>${decline || t('cancel')}</button>
@@ -44,6 +51,8 @@ export const modalStyles=css`
   .modal-heading span{background:var(--active,#b67d4520);border-radius:11px;padding:8px 12px;font-size:20px}
   .brew-modal label,.brew-modal p{display:block;margin:18px 0 0}
   .brew-modal input{display:block;margin:6px 0 0;width:100%;padding:11px;box-sizing:border-box}
+  .profile-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;max-height:160px;overflow:auto}
+  .profile-options .mini{padding:7px 12px;color:var(--coffee,inherit);background:var(--active,#b67d4520);overflow-wrap:anywhere}
   .modal-actions{justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
   .modal-actions button{cursor:pointer;border:1px solid var(--divider-color,#9995);padding:10px 16px;border-radius:10px;font:600 14px system-ui}
   .modal-actions .dismiss{color:inherit;background:transparent}

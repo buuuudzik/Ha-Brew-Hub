@@ -29,6 +29,23 @@ def with_people(data):
     return {**data, "people": list(names.values())}
 
 
+def validate_photo(photo):
+    if not isinstance(photo, str) or len(photo) > 24000 or (
+        photo and not re.fullmatch(r"data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+=*", photo)
+    ):
+        raise ValueError
+
+
+def validate_cup(cup):
+    if (not isinstance(cup, dict) or set(cup) - {"name", "photo", "ml", "icon", "hidden"}
+            or not isinstance(cup.get("name"), str) or not cup["name"].strip() or len(cup["name"]) > 40
+            or type(cup.get("hidden", False)) != bool
+            or type(cup.get("ml")) != int or not 1 <= cup["ml"] <= 10000
+            or cup.get("icon") not in ("espresso","mug","glass","latte","travel")):
+        raise ValueError
+    validate_photo(cup.get("photo", ""))
+
+
 def validate(data):
     if isinstance(data, dict) and "recipes" not in data:
         data = {**data, "recipes": []}
@@ -56,18 +73,15 @@ def validate(data):
             name, photo = row.get("name"), row.get("photo", "")
             if not isinstance(name, str) or not name.strip() or len(name) > 100:
                 raise ValueError
-            if not isinstance(photo, str) or len(photo) > 24000 or (
-                photo and not re.fullmatch(r"data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+=*", photo)
-            ):
-                raise ValueError
+            validate_photo(photo)
             if key == "cups":
-                if (set(row) - {"name", "photo", "ml", "icon", "hidden"} or len(name) > 40
-                        or type(row.get("hidden", False)) != bool
-                        or type(row.get("ml")) != int or not 1 <= row["ml"] <= 10000
-                        or row.get("icon") not in ("espresso","mug","glass","latte","travel")):
-                    raise ValueError
+                validate_cup(row)
                 continue
-            if set(row) - {"name","photo","uid","product","values","volume","capacity","created","custom","person","symbol"}:
+            if row.get("cup") is not None:
+                validate_cup(row["cup"])
+                if row["cup"]["ml"] != row.get("capacity"):
+                    raise ValueError
+            if set(row) - {"name","photo","uid","product","values","volume","capacity","created","custom","person","symbol","cup"}:
                 raise ValueError
             if not isinstance(row.get("symbol",""),str) or len(row.get("symbol","")) > 12:
                 raise ValueError

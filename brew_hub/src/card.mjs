@@ -3,7 +3,7 @@ import {adjust,orderKey,matches,sizeDecision} from './quick.mjs'
 import {thumbnail} from './photo.mjs'
 import {extra} from './extra.mjs'
 import {cupIcon} from './shared/jura-cups.mjs'
-import {validCup,cupCatalog} from './cups.mjs'
+import {validCup,cupCatalog,cupSnapshot} from './cups.mjs'
 import {levels as steps,estimate,glass,glassStyles,limitText} from './shared/jura-glass.mjs'
 import {recipeParams,recipeData,controls,cup,recipeStyles} from './shared/jura-recipes.mjs'
 import {juraArt,machineStyles} from './shared/jura-art.mjs'
@@ -169,7 +169,7 @@ export class JuraZ10 extends LitElement {
     try{
       const response=await this.rpc({})
       if(generation!==this.generation || this.pending || revision!==this.revision) return
-      if(response.version!=='0.1.5') throw {code:'restart'}
+      if(response.version!=='0.1.6') throw {code:'restart'}
       if(response.data) this.lists=response.data
       this.revision=response.revision
       this.adminOnly=response.admin
@@ -254,11 +254,11 @@ export class JuraZ10 extends LitElement {
     this.values={}
     this.selectCup(drink,this.capacity,this.cupKey,t)
   }
-  async resizeOrder(order,params,ml,cupKey,t){
+  async resizeOrder(order,params,ml,cupKey,t,selectedCup=null){
     const revision=this.revision
     const draft=this.drafts[order.uid] || {}
     const previous=draft.ml?adjust(order,params,this.config,draft):null
-    const base={...draft,ml:0,capacity:ml,cupKey}
+    const base={...draft,ml:0,capacity:ml,cupKey,cup:cupSnapshot(selectedCup)}
     if(previous) base.values=previous.values
     const {action,model}=await this.sizing(params,base.values || order.values,ml,order.volume,t)
     if(revision!==this.revision){this.notice='conflict';return}
@@ -273,7 +273,7 @@ export class JuraZ10 extends LitElement {
     const capacity=ready?.capacity ?? order.capacity
     const model=estimate(params,values,capacity,this.config)
     const change=fields=>{
-      this.drafts={...this.drafts,[uid]:{values:{...values,...fields},capacity}}
+      this.drafts={...this.drafts,[uid]:{values:{...values,...fields},capacity,cup:ready?.cup ?? null,cupKey:draft.cupKey}}
     }
     const save=async()=>{
       const rows=this.lists[list].map(item=>item.uid===uid?ready:item)
@@ -302,15 +302,29 @@ export class JuraZ10 extends LitElement {
     const value=draft.strength ?? draft.values?.strength ?? order.values.strength ?? strength?.default
     let preview
     try{preview=adjust(order,params,this.config,draft)}catch{}
+    const selected=preview?.cup
+    const cap=preview?.capacity || draft.capacity
+    const choose=(e,c)=>{
+      e.currentTarget.closest('details').open=false
+      this.resizeOrder(order,params,c.ml,c.key,t,c)
+    }
     return html`<div class="quick">
-      ${strength?html`<label>${t('strength')} <select @change=${e=>change({strength:+e.target.value})}>
+      ${list==='history' && params.length?html`<span class="next-brew">${t('nextBrew')}</span>`:''}
+      ${strength?html`<label class="strength-field">${t('strength')} <select @change=${e=>change({strength:+e.target.value})}>
         ${steps(strength).map(n=>html`<option .selected=${value===n} value=${n}>${n}</option>`)}
       </select></label>`:''}
       ${estimate(params,draft.values || order.values,0,this.config)?html`
-        <label>${t('fit')} <input type="number" placeholder="ml" min="1" max="10000" .value=${String(draft.ml || draft.capacity || '')}
-          @change=${e=>this.resizeOrder(order,params,e.target.validity.valid?e.target.valueAsNumber || 0:0,null,t)}></label>
-        ${cups.map(c=>html`<button class="mini" aria-pressed=${String(c.key===draft.cupKey)} @click=${()=>this.resizeOrder(order,params,c.ml,c.key,t)}>
-          ${c.photo?html`<img src=${c.photo} alt="">`:cupIcon(c.icon)} ${c.name} · ${c.ml} ml</button>`)}`:''}
+        <details class="cup-picker">
+          <summary>${selected?.photo?html`<img src=${selected.photo} alt="">`:cupIcon(selected?.icon || 'glass')}
+            ${selected?.name || t('chooseCup')}${cap?' · '+cap+' ml':''} <span>⌄</span>
+          </summary>
+          <div class="cup-options">
+            ${cups.map(c=>html`<button class="mini" aria-pressed=${String(selected?.name===c.name && selected?.ml===c.ml)} @click=${e=>choose(e,c)}>
+              ${c.photo?html`<img src=${c.photo} alt="">`:cupIcon(c.icon)} <span>${c.name} · ${c.ml} ml</span></button>`)}
+            <label>${t('glass')} <input type="number" placeholder="ml" min="1" max="10000" .value=${String(cap || '')}
+              @change=${e=>this.resizeOrder(order,params,e.target.validity.valid?e.target.valueAsNumber || 0:0,null,t)}></label>
+          </div>
+        </details>`:''}
       ${params.length?html`<button class="mini customize" aria-expanded=${String(this.editingDrink===order.uid)}
         @click=${()=>{this.editingDrink=this.editingDrink===order.uid?null:order.uid}}>✎ ${t('custom')}</button>`:''}
       ${draft.values || draft.capacity!=null || draft.ml || draft.strength!=null?html`<button class="mini" @click=${()=>change(null)}>↺ ${t('reset')}</button>
@@ -356,19 +370,23 @@ list: favorites</pre>
     if(custom && !params.length) throw Error('Recipe unavailable')
     const {entity_id,product,...values}=custom ? recipeData(this.config.entity,{...drink,params},this.values) : {}
     const volume=custom ? estimate(params,values,this.capacity,this.config)?.total ?? null : defaultVolume(this.profile,this.config,drink.product)
-    return {person:this.person.trim(),uid:Date.now().toString(36)+Math.random().toString(36).slice(2),product:drink.product,name:drink.name,custom,values,volume,capacity:this.capacity || 0}
+    const lang=this.language || resolveLanguage(this.hass?.locale?.language || this.hass?.language)
+    const selected=cupCatalog(this.lists,this.config.cups || [],key=>panelText(key,lang)).find(c=>c.key===this.cupKey && c.ml===this.capacity)
+    return {cup:cupSnapshot(selected),person:this.person.trim(),uid:Date.now().toString(36)+Math.random().toString(36).slice(2),product:drink.product,name:drink.name,custom,values,volume,capacity:this.capacity || 0}
   }
-  async editPerson(t,original='',remove=false){
+  async editPerson(t,original='',remove=false,forDrink=false){
     const revision=this.revision
     const name=remove?'':await ask(this,t,{
-      title:t(original?'edit':'newPerson'),initial:original || this.peopleSearch,
+      title:t(original?'edit':'newPerson'),initial:forDrink?'':original || this.peopleSearch,
       required:true,accept:t('save'),icon:'♙'
     })
     if(name==null) return
     if(remove && !await ask(this,t,{title:t('remove')+' · '+original+'?',detail:t('unlinkPerson'),accept:t('remove'),icon:'♙'})) return
     if(revision!==this.revision){this.notice='conflict';return}
     const data={...this.lists}
-    if(name && data.people.some(p=>p!==original && personKey(p)===personKey(name))){
+    const existing=data.people.find(p=>p!==original && personKey(p)===personKey(name))
+    if(name && existing){
+      if(forDrink) this.person=existing
       this.profileName=name
       this.peopleSearch=''
       this.notice='duplicatePerson'
@@ -383,7 +401,7 @@ list: favorites</pre>
     if(await this.saveLists(data,{},revision)){
       this.peopleSearch=''
       this.profileName=name
-      if(original && personKey(this.person)===personKey(original)) this.person=name
+      if(forDrink || (original && personKey(this.person)===personKey(original))) this.person=name
     }
   }
   async openFavorites(name){
@@ -490,13 +508,16 @@ list: favorites</pre>
   }
   willUpdate(changed){
     if(!changed.has('lists') || !this.config || !this.lists) return
+    if(this.person && this.revision && !this.storageError){
+      this.person=this.lists.people.find(p=>personKey(p)===personKey(this.person)) || ''
+    }
     const keys=new Set(cupCatalog(this.lists,this.config.cups || [],k=>k).filter(c=>!c.hidden).map(c=>c.key))
     if(this.cupKey && !keys.has(this.cupKey)){
       this.capacity=0
       this.cupKey=null
     }
     for(const [uid,draft] of Object.entries(this.drafts)){
-      if(draft.cupKey && !keys.has(draft.cupKey)) this.drafts[uid]={...draft,ml:0,capacity:0,cupKey:null}
+      if(draft.cupKey && !keys.has(draft.cupKey)) this.drafts[uid]={...draft,ml:0,capacity:0,cupKey:null,cup:null}
     }
   }
   updated(){
@@ -637,42 +658,48 @@ list: favorites</pre>
       const params=recipeParams(this.profile,this.config.entity,order.product)
       let ready
       try{ready=adjust(order,params,this.config,this.drafts[order.uid])}catch{}
-      const who=()=>ask(this,t,{title:t('person'),detail:order.name,initial:order.person || '',accept:t('save'),icon:'♙'})
+      const image=order.photo || order.cup?.photo
+      const who=()=>ask(this,t,{title:t('person'),detail:order.name,people:lists.people,initial:order.person || '',accept:t('save'),icon:'♙'})
       return html`<div class="order-row">
       <div class="line">
         <label class="picture" ?inert=${this.readonly} title=${t('photo')}>
-          ${order.photo?html`<img src=${order.photo} alt=${order.name}>`:order.symbol || '📷'}
+          ${image?html`<img src=${image} alt=${order.photo?order.name:order.cup.name}>`:order.symbol || cup(order.product)}
+          ${this.readonly?'':html`<span class="photo-badge" aria-hidden="true">＋</span>`}
           <input type="file" aria-label=${t('photo')} accept="image/*" @change=${e=>{
             if(e.target.files[0]) this.picture(list,order,e.target.files[0]);e.target.value=''
           }}>
         </label>
-        <div class="order-info"><strong>${order.name}</strong>${volume(order)}
-          ${list==='recipes'?html`<small>${choices.find(d=>d.product===order.product)?.name || order.product}</small>`:''}
-          <small>${t(order.custom?'customRecipe':'savedRecipe')}</small>
-          ${list==='history'?html`<small>${new Date(order.created).toLocaleString(lang)}</small>`:''}
+        <div class="order-info">
+          <strong>${order.name}</strong>
+          <div class="order-meta">
+            ${order.volume!=null?html`<b>≈ ${order.volume} ml</b>`:''}
+            <span>${t(order.custom?'customRecipe':'savedRecipe')}</span>
+            ${list==='recipes'?html`<span>${choices.find(d=>d.product===order.product)?.name || order.product}</span>`:''}
+          </div>
+          ${list==='history'?html`<small>${new Date(order.created).toLocaleString(lang,{dateStyle:'medium',timeStyle:'short'})}</small>`:''}
         </div>
-        <button class="mini" ?disabled=${this.readonly} @click=${async()=>{
+        <button class="mini order-person" title=${t('person')} ?disabled=${this.readonly} @click=${async()=>{
           const revision=this.revision
           const person=await who()
           if(person==null || person.length>80) return
           this.saveLists({...lists,[list]:items.map(o=>o===order?{...o,person:person.trim()}:o)}, {}, revision)
-        }}>♙ ${order.person || t('person')} ✎</button>
+        }}>${order.person || t('person')} ✎</button>
       </div>
       ${this.readonly?'':this.quick(order,list,t,visibleCups)}
-      <div class="order-actions" ?hidden=${this.readonly}>
-        ${list==='recipes'?html`<button class="mini recipe-name" title=${t('edit')} @click=${()=>this.nameRecipe(order,true)}>✎</button>`:''}
-        <button class="mini save-as" title=${t('saveRecipe')} aria-label=${t('saveRecipe')} ?disabled=${!ready} @click=${()=>this.nameRecipe(ready)}>📖＋</button>
-        ${order.photo?html`<button class="mini" @click=${()=>this.picture(list,order,null)}>📷 ×</button>`:''}
+      <div class="order-actions order-tools" ?hidden=${this.readonly}><div class="secondary-actions">
+        ${list==='recipes'?html`<button class="mini recipe-name" title=${t('edit')} @click=${()=>this.nameRecipe(order,true)}>${t('edit')}</button>`:''}
+        <button class="mini save-as" title=${t('saveRecipe')} aria-label=${t('saveRecipe')} ?disabled=${!ready} @click=${()=>this.nameRecipe(ready)}>${t('saveRecipe')}</button>
+        ${order.photo?html`<button class="mini" @click=${()=>this.picture(list,order,null)}>${t('removePhoto')}</button>`:''}
         ${list==='queue'?html`
           <button class="mini" title=${t('moveUp')} ?disabled=${!index} @click=${()=>this.moveOrder(order.uid,-1)}>↑</button>
           <button class="mini" title=${t('moveDown')} ?disabled=${index===items.length-1} @click=${()=>this.moveOrder(order.uid,1)}>↓</button>`:
-          html`<button class="mini" title=${t('queueAdd')} ?disabled=${!ready} @click=${()=>add('queue',ready)}>＋ ☰</button>`}
-        ${list!=='favorites'?html`<button class="mini" title=${t('addFavorite')} ?disabled=${!ready} @click=${()=>add('favorites',ready)}>♡</button>`:''}
+          html`<button class="mini" title=${t('queueAdd')} ?disabled=${!ready} @click=${()=>add('queue',ready)}>＋ ${t('queueAdd')}</button>`}
+        ${list!=='favorites'?html`<button class="mini" title=${t('addFavorite')} ?disabled=${!ready} @click=${()=>add('favorites',ready)}>♡ ${t('addFavorite')}</button>`:''}
         <button class="mini" title=${t('remove')} @click=${async()=>{
           if(list==='recipes' && !await ask(this,t,{title:t('remove')+' · '+order.name+'?',accept:t('remove'),icon:'📖'})) return
           this.removeOrder(list,order.uid)
-        }}>×</button>
-        <button ?disabled=${!ready || !available(order) || this.pending || this.busy || this.readonly} @click=${()=>this.brewOrder(ready,t,list==='queue')}>☕ ${t('brew')}</button>
+        }}>${t('remove')}</button>
+        </div><button class="brew-again" ?disabled=${!ready || !available(order) || this.pending || this.busy || this.readonly} @click=${()=>this.brewOrder(ready,t,list==='queue')}>☕ ${t('brew')}</button>
       </div>
       ${!this.readonly && this.editingDrink===order.uid && params.length?this.orderEditor(order,list,params,ready,t):''}
       </div>`
@@ -748,7 +775,15 @@ list: favorites</pre>
           this.custom=true
           this.values={...sizingModel.milkFit}
         }}>${t('extraMilk')} · ≈ ${sizingModel.milkTotal} ml</button>`:''}
-        <label class="person-field">♙ ${t('person')} <input maxlength="80" list="people" .value=${this.person} @input=${e=>{this.person=e.target.value}}></label>
+        <div class="person-field">
+          <label for="brew-person">${t('person')}</label>
+          <select id="brew-person" @change=${e=>{this.person=e.target.value}}>
+            <option value="" .selected=${!this.person}>${t('noPerson')}</option>
+            ${[...lists.people].sort((a,b)=>a.localeCompare(b,lang)).map(name=>html`
+              <option value=${name} .selected=${this.person===name}>${name}</option>`)}
+          </select>
+          <button class="mini add-person" @click=${()=>this.editPerson(t,'',false,true)}>＋ ${t('newPerson')}</button>
+        </div>
         <div class="row brew-actions"><span>${chosen?.name ?? t('drink')}
           ${chosen && !chosen.enabled ? ' · '+t('blocked') : ''}</span>
           <button class="start" ?disabled=${!chosen?.enabled || blockedSize || this.pending || !this.hass?.callService}
@@ -790,7 +825,7 @@ list: favorites</pre>
         `:html`<input type="search" list="people"  placeholder=${t('search')} .value=${this.query} @input=${e=>{this.query=e.target.value}}>`}
         ${(peopleView?['favorites','queue','history']:['queue','favorites','history','recipes']).filter(show).map(key=>html`
           <details .open=${panel || compact || !!this.query.trim()}><summary>${({queue:'☰',favorites:'♡',history:'↶',recipes:'📖'})[key]} ${t(key)} (${lists[key].filter(include).length})</summary>
-          ${key==='history'?html`<small>${t('historyHint')}</small>`:''}${lists[key].some(include)?listRows(key,lists[key]):html`<p>${t('emptyList')}</p>`}</details>`)}
+          ${key==='history'?html`<small class="history-hint">${t('historyHint')}</small>`:''}${lists[key].some(include)?listRows(key,lists[key]):html`<p>${t('emptyList')}</p>`}</details>`)}
       </div></div>
       <div class="diagnostics" ?hidden=${compact || !menu}>
       ${choices.length && !choices.some(d=>/cold_?brew/.test(d.product)) ? html`
@@ -848,7 +883,9 @@ list: favorites</pre>
     .next-order strong{font-size:16px}
     .next-order button,.brew-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px}
     .person-field{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0}
-    .person-field input{min-width:0;flex:1;max-width:320px}
+    .person-field select{min-width:min(140px,100%);flex:1;max-width:320px}
+    .person-field label{font-weight:600}
+    .person-field .add-person{padding:10px 14px;color:var(--coffee,inherit);font-weight:600}
     .glass{margin-block:16px}
     .brew-actions{flex-wrap:wrap;gap:10px}
     .brew-actions button{margin:0;flex:1 1 136px}
@@ -952,11 +989,61 @@ list: favorites</pre>
     .profiles span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--coffee);color:var(--paper)}
     :host([panel]) :focus-visible{outline:2px solid var(--coffee);outline-offset:3px}
     :host([panel]) .feedback:empty{display:none}
-    :host([panel]) .order-row{display:grid;grid-template-columns:minmax(280px,1fr) minmax(320px,auto);align-items:center;gap:16px 24px;padding:20px 0}
+    .order-row{margin-top:14px;padding:16px;border:1px solid var(--divider-color,#9994);border-radius:14px;gap:16px}
+    .order-info strong{font-size:17px;line-height:1.3}
+    .order-info small,.history-hint{color:var(--secondary-text-color,#777)}
+    .history-hint{display:block;line-height:1.5;margin:6px 0 16px}
+    .order-meta{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;font-size:13px;margin:4px 0}
+    .order-meta b{margin:0;text-align:left;color:var(--coffee,inherit)}
+    .order-meta span{color:var(--secondary-text-color,#777)}
+    .picture{flex:none;width:68px;height:68px;border-radius:12px}
+    .picture img{object-fit:cover}
+    .photo-badge{position:absolute;bottom:2px;right:2px;color:var(--on-accent,#fff);background:var(--accent,#804721);border-radius:50%;font:600 14px/19px system-ui;width:19px;text-align:center;pointer-events:none}
+    .picture:focus-within{outline:2px solid currentColor}
+    .line{gap:12px}
+    .order-person{font-size:13px;font-weight:600;background:var(--active,#b67d4520);color:var(--coffee,inherit);padding:7px 11px}
+    .quick{gap:10px 14px;min-width:0}
+    .next-brew{font-size:13px;font-weight:600;color:var(--secondary-text-color,#777)}
+    .quick:empty{display:none}
+    .quick .strength-field,.cup-options label{display:flex;align-items:center;gap:8px;font-size:14px}
+    .strength-field select{min-width:60px;height:40px}
+    .quick .customize{font-size:13px;padding:9px 12px}
+    .quick .cup-picker{margin:0;padding:0;border:0;min-width:0;max-width:100%}
+    :host([panel]) .order-lists .cup-picker summary,.cup-picker summary{
+      margin:0;padding:6px 11px;display:flex;align-items:center;gap:8px;border:1px solid var(--divider-color,#9995);
+      border-radius:10px;font-size:14px;line-height:1.35;font-weight:500;list-style:none
+    }
+    .cup-picker summary::-webkit-details-marker{display:none}
+    .cup-picker summary span{margin-left:auto}
+    .cup-picker summary svg,.cup-picker summary img{height:26px;width:26px;flex:none}
+    .cup-picker[open]{flex-basis:100%}
+    .cup-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:8px;margin-top:10px}
+    .cup-options .mini{display:flex;align-items:center;gap:8px;font-size:13px;text-align:left}
+    .cup-options img,.cup-options svg{flex:none}
+    .cup-options label{grid-column:1/-1;flex-wrap:wrap;padding-top:4px}
+    .order-tools{align-items:center;justify-content:space-between;gap:12px}
+    .secondary-actions{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+    .secondary-actions .mini{background:none;border-color:transparent;padding:5px 6px;font-size:13px;font-weight:550;color:var(--coffee,inherit)}
+    .secondary-actions .mini:hover{background:var(--active,#b67d4520)}
+    .secondary-actions .mini:last-child{color:var(--danger,#b14b37)}
+    .brew-again{min-height:44px;flex:1}
     @media(min-width:951px){
-      :host([panel]) .order-row>.quick{grid-column:1/-1;grid-row:2;gap:10px}
-      :host([panel]) .order-row>.order-actions{grid-column:2;grid-row:1;gap:8px}
-      :host([panel]) .order-row>.line{gap:14px}
+      :host([panel]) .order-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px 22px;padding:20px}
+      :host([panel]) .order-tools{display:contents}
+      :host([panel]) .order-row>.line{grid-column:1;grid-row:1;gap:16px;justify-content:flex-start}
+      :host([panel]) .order-info{flex:0 1 auto}
+      :host([panel]) .brew-again{grid-column:2;grid-row:1;padding-inline:22px}
+      :host([panel]) .quick{grid-column:1/-1}
+      :host([panel]) .secondary-actions{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
+      :host([panel]) .secondary-actions .mini:last-child{margin-left:auto}
+    }
+    @media(max-width:950px){
+      .next-brew{flex-basis:100%}
+      .order-row{padding:12px}
+      .order-tools{flex-direction:column-reverse;align-items:stretch}
+      .secondary-actions{justify-content:flex-start;gap:4px}
+      .picture{width:54px;height:54px}
+      .order-info{min-width:min(116px,100%)}
     }
     :host([panel]) progress{accent-color:var(--coffee)}
     @media(max-width:950px){

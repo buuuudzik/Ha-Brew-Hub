@@ -31,3 +31,11 @@ export function cupCatalog(lists,configured,t){
   for(const c of configured) add(c,'config:'+signature(c))
   return [...presets,...saved]
 }
+
+// Keep the actual choice, including the image at the time of brewing.
+// Several cups may have the same capacity.
+export function cupSnapshot(cup){
+  if(!cup) return null
+  const {name,ml,icon,photo}=cup
+  return {name,ml,icon,...(photo?{photo}:{})}
+}

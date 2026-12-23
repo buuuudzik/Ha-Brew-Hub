@@ -10,7 +10,7 @@ Instala e inicia BrewHub. Reinicia Home Assistant Core, abre BrewHub como admini
 
 ![BrewHub](screenshots/panel.png)
 
-En **Mis tazas**, activa **Ocultar** para quitar una taza de las sugerencias en todos los dispositivos. Desactívalo para recuperarla. Reinicia HA Core tras actualizar a 0.1.5.
+En **Mis tazas**, activa **Ocultar** para quitar una taza de las sugerencias en todos los dispositivos. Desactívalo para recuperarla. Reinicia HA Core tras actualizar a 0.1.6.
 
 ![80–400 ml](screenshots/cups.png)
 
@@ -25,6 +25,8 @@ Elige una bebida, personalízala y guárdala con nombre, icono o foto. Puedes bu
 Guarda un nombre en **Nueva persona**. Añade bebidas Jura o recetas a sus favoritos. El perfil se conserva aunque no tenga bebidas.
 
 ![Personas](screenshots/favorite-picker.png)
+
+Selecciona o crea una persona en el editor de bebidas. El historial muestra la foto de la bebida preparada o la taza elegida.
 
 ## Demo
 

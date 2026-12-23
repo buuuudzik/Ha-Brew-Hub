@@ -2,7 +2,12 @@ import {estimate} from './shared/jura-glass.mjs'
 import {recipeData} from './shared/jura-recipes.mjs'
 
 export function adjust(order,params,config,draft={}){
-  if(!draft.ml && draft.strength==null && !draft.values) return draft.capacity==null?order:{...order,capacity:draft.capacity}
+  const capacity=draft.ml || (draft.capacity ?? order.capacity)
+  const cup=Object.hasOwn(draft,'cup')?draft.cup:order.cup
+  if(capacity!==order.capacity || cup!==order.cup){
+    order={...order,capacity,cup:cup?.ml===capacity?cup:null}
+  }
+  if(!draft.ml && draft.strength==null && !draft.values) return order
   if(!params.length) return null
   const values={...order.values,...draft.values}
   if(draft.strength!=null) values.strength=draft.strength
@@ -12,7 +17,7 @@ export function adjust(order,params,config,draft={}){
     Object.assign(values,model.fit)
   }
   const {entity_id,product,...resolved}=recipeData(config.entity,{...order,params},values)
-  return {...order,custom:true,values:resolved,capacity:draft.ml || (draft.capacity ?? order.capacity),
+  return {...order,custom:true,values:resolved,capacity,
     volume:estimate(params,resolved,0,config)?.total ?? null}
 }
 export const orderKey=o=>JSON.stringify([o.product,o.custom,Object.entries(o.values).sort(),o.person?.trim().toLowerCase() || ''])
